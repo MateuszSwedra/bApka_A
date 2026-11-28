@@ -5,7 +5,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../constants/theme';
 import { MoodIcon } from '../mood/MoodIcon';
 import { MOOD_VISUAL, parseMood } from '../../constants/moodVisual';
-import { useTranslation } from 'react-i18next';
 
 export type TodayDoseStats = {
   taken: number;
@@ -71,7 +70,6 @@ export function DependentTodayHeroCard({
   overviewLabel,
   emptyDayLabel,
 }: Props) {
-  const { t } = useTranslation();
   const parsedMood = mood ? parseMood(mood) : null;
   const moodVisual = parsedMood ? MOOD_VISUAL[parsedMood] : null;
 
@@ -101,16 +99,6 @@ export function DependentTodayHeroCard({
             <Text style={[styles.moodText, { color: moodVisual.color }]}>{moodSubtitle}</Text>
           </View>
         ) : null}
-
-        <View style={styles.syncStrip}>
-          <View style={styles.syncIconWrap}>
-            <MaterialIcons name="phonelink" size={22} color={Theme.colors.success} />
-          </View>
-          <View style={styles.syncTextCol}>
-            <Text style={styles.syncTitle}>{t('caretaker.device.statusOk')}</Text>
-          </View>
-          <MaterialIcons name="check-circle" size={24} color={Theme.colors.success} />
-        </View>
 
         <Text style={styles.overviewLabel}>{overviewLabel}</Text>
 
@@ -224,42 +212,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: Theme.typography.caption,
     fontWeight: '700',
-  },
-  syncStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Theme.spacing.m,
-    marginTop: Theme.spacing.m,
-    paddingVertical: 12,
-    paddingHorizontal: Theme.spacing.m,
-    borderRadius: Theme.borderRadius.large,
-    backgroundColor: Theme.colors.badgeSuccessBackground,
-    borderWidth: 1,
-    borderColor: 'rgba(31, 122, 77, 0.2)',
-  },
-  syncIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Theme.colors.surfaceWhite,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  syncTextCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  syncTitle: {
-    fontSize: Theme.typography.caption,
-    fontWeight: '800',
-    color: Theme.colors.textDark,
-  },
-  syncSubtitle: {
-    marginTop: 2,
-    fontSize: Theme.typography.small,
-    fontWeight: '600',
-    color: Theme.colors.textLight,
-    lineHeight: 18,
   },
   overviewLabel: {
     marginTop: Theme.spacing.l,

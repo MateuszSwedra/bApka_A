@@ -9,6 +9,7 @@ import {
   Alert,
   Pressable,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -224,7 +225,15 @@ export default function AddIotDeviceScreen() {
               })}
             </Text>
             <Text style={styles.step}>
-              {t('caretaker.iot.step3', { url: IOT_PROVISION_URL })}
+              {t('caretaker.iot.step3Prefix')}
+              <Text
+                style={styles.stepLink}
+                onPress={() => void Linking.openURL(IOT_PROVISION_URL)}
+                accessibilityRole="link"
+                accessibilityLabel={t('caretaker.iot.a11yOpenProvisionUrl')}
+              >
+                {IOT_PROVISION_URL}
+              </Text>
             </Text>
             <Text style={styles.step}>{t('caretaker.iot.step4')}</Text>
             <Text style={styles.step}>{t('caretaker.iot.step5')}</Text>
@@ -399,6 +408,11 @@ const styles = StyleSheet.create({
     color: Theme.colors.textDark,
     lineHeight: 22,
     marginTop: 4,
+  },
+  stepLink: {
+    color: Theme.colors.primaryLimeDark,
+    fontWeight: '800',
+    textDecorationLine: 'underline',
   },
   waitingBox: {
     alignItems: 'center',
