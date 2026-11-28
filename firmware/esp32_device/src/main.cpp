@@ -2,6 +2,7 @@
 #include <WiFi.h>
 
 #include "api_client.h"
+#include "confirm.h"
 #include "device_config.h"
 #include "hardware.h"
 #include "pins.h"
@@ -15,6 +16,24 @@ static bool apiWantsAlarm = false;
 static bool alarmMuted = false;
 static uint32_t alarmStartedMs = 0;
 static int alarmWeekday = 0;
+static String alarmScheduleId;
+
+static void clearAlarmLocal() {
+  apiWantsAlarm = false;
+  alarmMuted = false;
+  alarmStartedMs = 0;
+  alarmScheduleId = "";
+  hardwareBuzzerOff();
+  hardwareAllLedsOff();
+}
+
+static void pollButtons() {
+  sosPoll(gCfg);
+  if (confirmPoll(gCfg, alarmScheduleId, apiWantsAlarm)) {
+    Serial.println(F("Alarm cleared by CONFIRM"));
+    clearAlarmLocal();
+  }
+}
 
 static bool holdBootForReset() {
   pinMode(FACTORY_RESET_PIN, INPUT_PULLUP);
@@ -45,9 +64,7 @@ static void enterWorkMode() {
   Serial.printf("deviceId %s publicId %s\n", gCfg.deviceId.c_str(),
                 gCfg.publicId.c_str());
   lastPollMs = 0;
-  apiWantsAlarm = false;
-  alarmMuted = false;
-  alarmStartedMs = 0;
+  clearAlarmLocal();
 }
 
 static bool finishPendingClaim() {
@@ -68,7 +85,12 @@ static bool finishPendingClaim() {
   if (!apiClaim(gCfg, gCfg.pendingClaimToken, err)) {
     Serial.print(F("Claim FAIL: "));
     Serial.println(err);
-    storageClearPendingClaim();
+    // Sieć / HTTP -1: zachowaj token i spróbuj po restarcie.
+    // 4xx (zły/zużyty/wygasły token): wyczyść, wróć do SoftAP.
+    if (err.indexOf("HTTP 4") >= 0 || err.indexOf("HTTP 401") >= 0 ||
+        err.indexOf("HTTP 404") >= 0) {
+      storageClearPendingClaim();
+    }
     return false;
   }
 
@@ -82,7 +104,7 @@ static bool finishPendingClaim() {
 }
 
 static void runAlarmTick() {
-  sosPoll(gCfg);
+  pollButtons();
 
   if (!apiWantsAlarm) {
     alarmMuted = false;
@@ -94,7 +116,8 @@ static void runAlarmTick() {
   if (alarmStartedMs == 0) {
     alarmStartedMs = millis();
     alarmMuted = false;
-    Serial.println(F("Alarm start (max 60s)"));
+    Serial.printf("Alarm start scheduleId=%s (max 60s)\n",
+                  alarmScheduleId.c_str());
   }
 
   if (!alarmMuted && (millis() - alarmStartedMs) >= ALARM_MAX_MS) {
@@ -106,13 +129,29 @@ static void runAlarmTick() {
   hardwareSetWeekdayLed(alarmWeekday);
 
   if (alarmMuted) {
-    delay(200);
+    delay(50);
+    pollButtons();
     return;
   }
 
-  hardwareBeep(BEEP_MS);
+  // Krótsze kawałki beepu, żeby częściej łapać CONFIRM.
+  const uint32_t slice = 80;
+  uint32_t left = BEEP_MS;
+  while (left > 0 && apiWantsAlarm) {
+    const uint32_t step = left > slice ? slice : left;
+    hardwareBeep(step);
+    left -= step;
+    pollButtons();
+  }
   hardwareBuzzerOff();
-  delay(ALARM_GAP_MS);
+
+  uint32_t gapLeft = ALARM_GAP_MS;
+  while (gapLeft > 0 && apiWantsAlarm) {
+    const uint32_t step = gapLeft > 50 ? 50 : gapLeft;
+    delay(step);
+    gapLeft -= step;
+    pollButtons();
+  }
 }
 
 void setup() {
@@ -126,6 +165,7 @@ void setup() {
 
   hardwareBegin();
   sosBegin();
+  confirmBegin();
   hardwareBuzzerOff();
 
   if (holdBootForReset()) {
@@ -160,13 +200,13 @@ void setup() {
 }
 
 void loop() {
-  sosPoll(gCfg);
+  pollButtons();
 
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println(F("WiFi lost — reconnect"));
     hardwareAllLedsOff();
     hardwareBuzzerOff();
-    apiWantsAlarm = false;
+    clearAlarmLocal();
     if (!wifiConnect(gCfg)) {
       delay(5000);
       return;
@@ -187,12 +227,12 @@ void loop() {
     Serial.println(err);
     hardwareAllLedsOff();
     hardwareBuzzerOff();
-    apiWantsAlarm = false;
+    clearAlarmLocal();
     return;
   }
 
-  Serial.printf("state OK weekday=%d alarm=%d\n", state.weekday,
-                state.shouldAlarm ? 1 : 0);
+  Serial.printf("state OK weekday=%d alarm=%d sched=%s\n", state.weekday,
+                state.shouldAlarm ? 1 : 0, state.alarmScheduleId.c_str());
 
   alarmWeekday = state.weekday;
   if (state.shouldAlarm) {
@@ -201,11 +241,12 @@ void loop() {
       alarmMuted = false;
     }
     apiWantsAlarm = true;
+    if (state.alarmScheduleId.length() > 0) {
+      alarmScheduleId = state.alarmScheduleId;
+    }
     hardwareSetWeekdayLed(alarmWeekday);
   } else {
-    apiWantsAlarm = false;
-    alarmMuted = false;
-    alarmStartedMs = 0;
+    clearAlarmLocal();
     hardwareSetWeekdayLed(alarmWeekday);
     delay(200);
     hardwareAllLedsOff();

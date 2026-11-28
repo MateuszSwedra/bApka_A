@@ -31,4 +31,7 @@ Hold **BOOT** ~1.5 s within the first seconds after boot to clear NVS.
 | 33, 25, 26, 27, 14, 12, 13 | Weekday LEDs (Mon…Sun) |
 | 32 | Buzzer |
 | 4 | SOS button (to GND) |
+| 15 | Confirm dose button (to GND) |
 | 0 | BOOT / factory reset |
+
+During a dose alarm, press **GPIO 15** to `POST /iot/device/me/doses/:scheduleId/mark` with `TAKEN` and silence the buzzer.

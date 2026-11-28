@@ -66,3 +66,11 @@ void hardwareSosBegin() {
 bool hardwareSosPressedRaw() {
   return digitalRead(SOS_PIN) == LOW;
 }
+
+void hardwareConfirmBegin() {
+  pinMode(CONFIRM_PIN, INPUT_PULLUP);
+}
+
+bool hardwareConfirmPressedRaw() {
+  return digitalRead(CONFIRM_PIN) == LOW;
+}

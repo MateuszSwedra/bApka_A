@@ -12,6 +12,12 @@ static String trimSlash(String base) {
   return base;
 }
 
+static bool urlIsHttps(const String &url) {
+  String lower = url;
+  lower.toLowerCase();
+  return lower.startsWith("https://");
+}
+
 bool wifiConnect(const DeviceConfig &cfg) {
   wifiPrepareStaMode();
   WiFi.disconnect(false, false);
@@ -37,60 +43,49 @@ bool wifiConnect(const DeviceConfig &cfg) {
   return true;
 }
 
-static bool httpsPostJson(
+static bool httpExchange(
+    const char *method,
     const String &url,
     const String &bearer,
     const String &body,
     int &statusCode,
     String &responseBody,
     String &errorOut) {
-  WiFiClientSecure client;
-  client.setInsecure();
+  Serial.printf("API %s %s\n", method, url.c_str());
 
-  HTTPClient https;
-  if (!https.begin(client, url)) {
-    errorOut = "https.begin failed";
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.setReuse(false);
+
+  WiFiClientSecure secureClient;
+  WiFiClient plainClient;
+  bool began = false;
+
+  if (urlIsHttps(url)) {
+    secureClient.setInsecure();
+    began = http.begin(secureClient, url);
+  } else {
+    began = http.begin(plainClient, url);
+  }
+
+  if (!began) {
+    errorOut = "http.begin failed";
     return false;
   }
-  https.setTimeout(20000);
-  https.addHeader("Content-Type", "application/json");
+
   if (bearer.length() > 0) {
-    https.addHeader("Authorization", "Bearer " + bearer);
+    http.addHeader("Authorization", "Bearer " + bearer);
   }
 
-  statusCode = https.POST(body);
-  responseBody = https.getString();
-  https.end();
-
-  if (statusCode < 200 || statusCode >= 300) {
-    errorOut = "HTTP " + String(statusCode) + ": " + responseBody;
-    return false;
-  }
-  return true;
-}
-
-static bool httpsGet(
-    const String &url,
-    const String &bearer,
-    int &statusCode,
-    String &responseBody,
-    String &errorOut) {
-  WiFiClientSecure client;
-  client.setInsecure();
-
-  HTTPClient https;
-  if (!https.begin(client, url)) {
-    errorOut = "https.begin failed";
-    return false;
-  }
-  https.setTimeout(20000);
-  if (bearer.length() > 0) {
-    https.addHeader("Authorization", "Bearer " + bearer);
+  if (strcmp(method, "POST") == 0) {
+    http.addHeader("Content-Type", "application/json");
+    statusCode = http.POST(body);
+  } else {
+    statusCode = http.GET();
   }
 
-  statusCode = https.GET();
-  responseBody = https.getString();
-  https.end();
+  responseBody = http.getString();
+  http.end();
 
   if (statusCode < 200 || statusCode >= 300) {
     errorOut = "HTTP " + String(statusCode) + ": " + responseBody;
@@ -111,7 +106,7 @@ bool apiClaim(DeviceConfig &cfg, const String &claimToken, String &errorOut) {
 
   int code = 0;
   String resp;
-  if (!httpsPostJson(url, "", body, code, resp, errorOut)) {
+  if (!httpExchange("POST", url, "", body, code, resp, errorOut)) {
     return false;
   }
 
@@ -143,7 +138,7 @@ bool apiGetState(const DeviceConfig &cfg, DeviceState &state, String &errorOut) 
   const String url = trimSlash(cfg.apiBaseUrl) + "/iot/device/me/state";
   int code = 0;
   String resp;
-  if (!httpsGet(url, cfg.deviceSecret, code, resp, errorOut)) {
+  if (!httpExchange("GET", url, cfg.deviceSecret, "", code, resp, errorOut)) {
     state.ok = false;
     return false;
   }
@@ -160,7 +155,44 @@ bool apiGetState(const DeviceConfig &cfg, DeviceState &state, String &errorOut) 
   state.rawJson = resp;
   state.weekday = doc["weekday"] | 0;
   state.shouldAlarm = doc["shouldAlarm"] | false;
+  state.alarmScheduleId = "";
+
+  JsonArray doses = doc["doses"].as<JsonArray>();
+  if (!doses.isNull()) {
+    for (JsonObject dose : doses) {
+      if (dose["shouldAlarm"] | false) {
+        const char *sid = dose["scheduleId"] | "";
+        if (sid && sid[0]) {
+          state.alarmScheduleId = sid;
+          break;
+        }
+      }
+    }
+  }
   return true;
+}
+
+bool apiMarkDose(const DeviceConfig &cfg, const String &scheduleId,
+                 const char *status, const String &clientEventId,
+                 String &errorOut) {
+  if (scheduleId.length() == 0) {
+    errorOut = "Brak scheduleId";
+    return false;
+  }
+
+  const String url =
+      trimSlash(cfg.apiBaseUrl) + "/iot/device/me/doses/" + scheduleId + "/mark";
+  JsonDocument doc;
+  doc["status"] = status ? status : "TAKEN";
+  if (clientEventId.length() >= 8) {
+    doc["clientEventId"] = clientEventId;
+  }
+  String body;
+  serializeJson(doc, body);
+
+  int code = 0;
+  String resp;
+  return httpExchange("POST", url, cfg.deviceSecret, body, code, resp, errorOut);
 }
 
 bool apiSos(const DeviceConfig &cfg, const String &note, const String &clientEventId,
@@ -178,5 +210,5 @@ bool apiSos(const DeviceConfig &cfg, const String &note, const String &clientEve
 
   int code = 0;
   String resp;
-  return httpsPostJson(url, cfg.deviceSecret, body, code, resp, errorOut);
+  return httpExchange("POST", url, cfg.deviceSecret, body, code, resp, errorOut);
 }

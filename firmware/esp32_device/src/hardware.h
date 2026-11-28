@@ -11,3 +11,5 @@ void hardwareBeep(uint32_t ms = 200);
 void hardwareAlarmPattern(bool on);
 void hardwareSosBegin();
 bool hardwareSosPressedRaw();
+void hardwareConfirmBegin();
+bool hardwareConfirmPressedRaw();

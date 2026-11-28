@@ -46,7 +46,8 @@ static const char INDEX_HTML[] PROGMEM = R"HTML(
       <input name="publicId" placeholder="np. WHGY"/>
     </label>
     <label>API URL
-      <input name="apiBaseUrl" value="https://bapka-a.onrender.com"/>
+      <input name="apiBaseUrl" value="http://192.168.1.212:3000"
+             placeholder="http://IP-laptopa:3000 lub https://bapka-a.onrender.com"/>
     </label>
     <button type="submit">Zapisz i restart</button>
   </form>
