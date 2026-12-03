@@ -15,6 +15,8 @@ static const uint32_t SOS_DEBOUNCE_MS = 40;
 static const uint32_t SOS_COOLDOWN_MS = 15000;
 static const uint32_t CONFIRM_DEBOUNCE_MS = 40;
 static const uint32_t CONFIRM_COOLDOWN_MS = 3000;
+static const uint32_t SCALE_DEBOUNCE_MS = 40;
+static const uint32_t SCALE_COOLDOWN_MS = 3000;
 
 struct DeviceConfig {
   String wifiSsid;

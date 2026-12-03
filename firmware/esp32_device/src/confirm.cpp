@@ -94,6 +94,9 @@ bool confirmPoll(DeviceConfig &cfg, const String &scheduleId, bool alarmActive) 
   snprintf(eventId, sizeof(eventId), "taken-%lu-%lu", (unsigned long)now,
            (unsigned long)confirmEventSeq);
 
+  // Wycisz od razu — tak samo jak skala przy humorze/vitals.
+  hardwareBuzzerOff();
+
   Serial.printf("CONFIRM POST TAKEN %s evt=%s\n", scheduleId.c_str(), eventId);
   String err;
   if (apiMarkDose(cfg, scheduleId, "TAKEN", String(eventId), err)) {

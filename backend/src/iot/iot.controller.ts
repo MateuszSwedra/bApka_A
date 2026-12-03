@@ -17,6 +17,7 @@ import { PrepareDeviceDto } from './dto/prepare-device.dto';
 import { ClaimDeviceDto } from './dto/claim-device.dto';
 import { DeviceMarkDoseDto } from './dto/device-mark-dose.dto';
 import { DeviceMoodDto } from './dto/device-mood.dto';
+import { DeviceMetricDto } from './dto/device-metric.dto';
 import { DeviceSosDto } from './dto/device-sos.dto';
 
 @ApiTags('iot')
@@ -93,6 +94,23 @@ export class IotController {
   @ApiOperation({ summary: 'Zapisz nastrój z urządzenia' })
   mood(@Request() req: any, @Body() body: DeviceMoodDto) {
     return this.iot.moodFromDevice(req.device, body.mood, body.clientEventId);
+  }
+
+  @Post('device/me/metrics')
+  @UseGuards(DeviceAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Zapisz pomiar jakościowy z ESP32 (low/normal/high)',
+  })
+  metric(@Request() req: any, @Body() body: DeviceMetricDto) {
+    return this.iot.metricFromDevice(
+      req.device,
+      body.type,
+      body.level,
+      body.scheduleId,
+      body.clientEventId,
+    );
   }
 
   @Post('device/me/sos')

@@ -156,6 +156,13 @@ bool apiGetState(const DeviceConfig &cfg, DeviceState &state, String &errorOut) 
   state.weekday = doc["weekday"] | 0;
   state.shouldAlarm = doc["shouldAlarm"] | false;
   state.alarmScheduleId = "";
+  state.alarmActivityType = "";
+  state.moodPromptActive = false;
+
+  JsonObject moodPrompt = doc["moodPrompt"].as<JsonObject>();
+  if (!moodPrompt.isNull()) {
+    state.moodPromptActive = moodPrompt["active"] | false;
+  }
 
   JsonArray doses = doc["doses"].as<JsonArray>();
   if (!doses.isNull()) {
@@ -164,6 +171,8 @@ bool apiGetState(const DeviceConfig &cfg, DeviceState &state, String &errorOut) 
         const char *sid = dose["scheduleId"] | "";
         if (sid && sid[0]) {
           state.alarmScheduleId = sid;
+          const char *atype = dose["activityType"] | "MEDICATION";
+          state.alarmActivityType = atype;
           break;
         }
       }
@@ -201,6 +210,43 @@ bool apiSos(const DeviceConfig &cfg, const String &note, const String &clientEve
   JsonDocument doc;
   if (note.length() > 0) {
     doc["note"] = note;
+  }
+  if (clientEventId.length() >= 8) {
+    doc["clientEventId"] = clientEventId;
+  }
+  String body;
+  serializeJson(doc, body);
+
+  int code = 0;
+  String resp;
+  return httpExchange("POST", url, cfg.deviceSecret, body, code, resp, errorOut);
+}
+
+bool apiMood(const DeviceConfig &cfg, const char *mood, const String &clientEventId,
+             String &errorOut) {
+  const String url = trimSlash(cfg.apiBaseUrl) + "/iot/device/me/mood";
+  JsonDocument doc;
+  doc["mood"] = mood ? mood : "neutral";
+  if (clientEventId.length() >= 8) {
+    doc["clientEventId"] = clientEventId;
+  }
+  String body;
+  serializeJson(doc, body);
+
+  int code = 0;
+  String resp;
+  return httpExchange("POST", url, cfg.deviceSecret, body, code, resp, errorOut);
+}
+
+bool apiMetric(const DeviceConfig &cfg, const char *type, const char *level,
+               const String &scheduleId, const String &clientEventId,
+               String &errorOut) {
+  const String url = trimSlash(cfg.apiBaseUrl) + "/iot/device/me/metrics";
+  JsonDocument doc;
+  doc["type"] = type ? type : "GLUCOSE";
+  doc["level"] = level ? level : "normal";
+  if (scheduleId.length() > 0) {
+    doc["scheduleId"] = scheduleId;
   }
   if (clientEventId.length() >= 8) {
     doc["clientEventId"] = clientEventId;

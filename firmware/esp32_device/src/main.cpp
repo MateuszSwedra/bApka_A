@@ -7,6 +7,7 @@
 #include "hardware.h"
 #include "pins.h"
 #include "provision.h"
+#include "scale.h"
 #include "sos.h"
 #include "storage.h"
 
@@ -17,20 +18,54 @@ static bool alarmMuted = false;
 static uint32_t alarmStartedMs = 0;
 static int alarmWeekday = 0;
 static String alarmScheduleId;
+static String alarmActivityType;
+static bool moodPromptActive = false;
+/** Po udanej odpowiedzi (skala/confirm) nie wznawiaj buczenia do kolejnego poll. */
+static uint32_t alarmSuppressUntilMs = 0;
+
+static bool attentionActive() { return apiWantsAlarm || moodPromptActive; }
+
+static void silenceAlarmNow() {
+  alarmMuted = true;
+  hardwareBuzzerOff();
+}
 
 static void clearAlarmLocal() {
   apiWantsAlarm = false;
   alarmMuted = false;
   alarmStartedMs = 0;
   alarmScheduleId = "";
+  alarmActivityType = "";
+  moodPromptActive = false;
+  // Krótka blokada: state z API może jeszcze chwilę pokazywać active.
+  alarmSuppressUntilMs = millis() + POLL_INTERVAL_MS + 1500;
   hardwareBuzzerOff();
   hardwareAllLedsOff();
 }
 
+static bool isMedConfirmType(const String &activityType) {
+  if (activityType.length() == 0) return true;
+  String t = activityType;
+  t.toUpperCase();
+  return t != "BLOOD_PRESSURE" && t != "BLOOD_SUGAR" && t != "BP" && t != "GLUCOSE";
+}
+
 static void pollButtons() {
   sosPoll(gCfg);
-  if (confirmPoll(gCfg, alarmScheduleId, apiWantsAlarm)) {
+
+  if (scalePoll(gCfg, apiWantsAlarm, moodPromptActive, alarmScheduleId,
+                alarmActivityType)) {
+    Serial.println(F("Context cleared by SCALE"));
+    silenceAlarmNow();
+    clearAlarmLocal();
+    return;
+  }
+
+  // Confirm (GPIO 15) tylko dla zwykłych dawek / aktywności nie-vitals.
+  if (confirmPoll(gCfg, alarmScheduleId,
+                  apiWantsAlarm && isMedConfirmType(alarmActivityType))) {
     Serial.println(F("Alarm cleared by CONFIRM"));
+    silenceAlarmNow();
     clearAlarmLocal();
   }
 }
@@ -85,8 +120,6 @@ static bool finishPendingClaim() {
   if (!apiClaim(gCfg, gCfg.pendingClaimToken, err)) {
     Serial.print(F("Claim FAIL: "));
     Serial.println(err);
-    // Sieć / HTTP -1: zachowaj token i spróbuj po restarcie.
-    // 4xx (zły/zużyty/wygasły token): wyczyść, wróć do SoftAP.
     if (err.indexOf("HTTP 4") >= 0 || err.indexOf("HTTP 401") >= 0 ||
         err.indexOf("HTTP 404") >= 0) {
       storageClearPendingClaim();
@@ -106,18 +139,26 @@ static bool finishPendingClaim() {
 static void runAlarmTick() {
   pollButtons();
 
-  if (!apiWantsAlarm) {
+  if (!attentionActive()) {
     alarmMuted = false;
     alarmStartedMs = 0;
     hardwareBuzzerOff();
     return;
   }
 
+  if ((int32_t)(millis() - alarmSuppressUntilMs) < 0) {
+    hardwareBuzzerOff();
+    delay(40);
+    pollButtons();
+    return;
+  }
+
   if (alarmStartedMs == 0) {
     alarmStartedMs = millis();
     alarmMuted = false;
-    Serial.printf("Alarm start scheduleId=%s (max 60s)\n",
-                  alarmScheduleId.c_str());
+    Serial.printf("Alarm start type=%s scheduleId=%s mood=%d (max 60s)\n",
+                  alarmActivityType.c_str(), alarmScheduleId.c_str(),
+                  moodPromptActive ? 1 : 0);
   }
 
   if (!alarmMuted && (millis() - alarmStartedMs) >= ALARM_MAX_MS) {
@@ -134,10 +175,10 @@ static void runAlarmTick() {
     return;
   }
 
-  // Krótsze kawałki beepu, żeby częściej łapać CONFIRM.
+  // Ten sam wzorzec co leki: bip — przerwa — bip… aż confirm/skala.
   const uint32_t slice = 80;
   uint32_t left = BEEP_MS;
-  while (left > 0 && apiWantsAlarm) {
+  while (left > 0 && attentionActive() && !alarmMuted) {
     const uint32_t step = left > slice ? slice : left;
     hardwareBeep(step);
     left -= step;
@@ -146,7 +187,7 @@ static void runAlarmTick() {
   hardwareBuzzerOff();
 
   uint32_t gapLeft = ALARM_GAP_MS;
-  while (gapLeft > 0 && apiWantsAlarm) {
+  while (gapLeft > 0 && attentionActive() && !alarmMuted) {
     const uint32_t step = gapLeft > 50 ? 50 : gapLeft;
     delay(step);
     gapLeft -= step;
@@ -166,6 +207,7 @@ void setup() {
   hardwareBegin();
   sosBegin();
   confirmBegin();
+  scaleBegin();
   hardwareBuzzerOff();
 
   if (holdBootForReset()) {
@@ -231,22 +273,44 @@ void loop() {
     return;
   }
 
-  Serial.printf("state OK weekday=%d alarm=%d sched=%s\n", state.weekday,
-                state.shouldAlarm ? 1 : 0, state.alarmScheduleId.c_str());
+  Serial.printf("state OK weekday=%d alarm=%d mood=%d type=%s sched=%s\n",
+                state.weekday, state.shouldAlarm ? 1 : 0,
+                state.moodPromptActive ? 1 : 0, state.alarmActivityType.c_str(),
+                state.alarmScheduleId.c_str());
 
   alarmWeekday = state.weekday;
-  if (state.shouldAlarm) {
-    if (!apiWantsAlarm) {
+  const bool wasActive = attentionActive();
+  moodPromptActive = state.moodPromptActive;
+  // Dawka w oknie = mamy scheduleId z shouldAlarm.
+  apiWantsAlarm = state.alarmScheduleId.length() > 0;
+
+  if (attentionActive()) {
+    const bool suppressed =
+        (int32_t)(millis() - alarmSuppressUntilMs) < 0;
+    if (!wasActive && !suppressed) {
       alarmStartedMs = 0;
       alarmMuted = false;
+      Serial.printf("Attention ON mood=%d dose=%d type=%s\n",
+                    moodPromptActive ? 1 : 0, apiWantsAlarm ? 1 : 0,
+                    state.alarmActivityType.c_str());
     }
-    apiWantsAlarm = true;
-    if (state.alarmScheduleId.length() > 0) {
+    if (apiWantsAlarm) {
       alarmScheduleId = state.alarmScheduleId;
+      alarmActivityType = state.alarmActivityType;
+    } else {
+      // Sam humor — bez starego typu dawki.
+      alarmScheduleId = "";
+      alarmActivityType = "";
     }
     hardwareSetWeekdayLed(alarmWeekday);
+    runAlarmTick();
   } else {
-    clearAlarmLocal();
+    apiWantsAlarm = false;
+    moodPromptActive = false;
+    alarmMuted = false;
+    alarmStartedMs = 0;
+    alarmScheduleId = "";
+    alarmActivityType = "";
     hardwareSetWeekdayLed(alarmWeekday);
     delay(200);
     hardwareAllLedsOff();

@@ -74,3 +74,21 @@ void hardwareConfirmBegin() {
 bool hardwareConfirmPressedRaw() {
   return digitalRead(CONFIRM_PIN) == LOW;
 }
+
+void hardwareScaleBegin() {
+  pinMode(SCALE_LOW_PIN, INPUT_PULLUP);
+  pinMode(SCALE_NORMAL_PIN, INPUT_PULLUP);
+  pinMode(SCALE_HIGH_PIN, INPUT_PULLUP);
+}
+
+bool hardwareScaleLowPressedRaw() {
+  return digitalRead(SCALE_LOW_PIN) == LOW;
+}
+
+bool hardwareScaleNormalPressedRaw() {
+  return digitalRead(SCALE_NORMAL_PIN) == LOW;
+}
+
+bool hardwareScaleHighPressedRaw() {
+  return digitalRead(SCALE_HIGH_PIN) == LOW;
+}

@@ -32,6 +32,11 @@ Hold **BOOT** ~1.5 s within the first seconds after boot to clear NVS.
 | 32 | Buzzer |
 | 4 | SOS button (to GND) |
 | 15 | Confirm dose button (to GND) |
+| 16 | Scale LOW / za małe (to GND) |
+| 17 | Scale NORMAL / w normie (to GND) |
+| 18 | Scale HIGH / za duże (to GND) |
 | 0 | BOOT / factory reset |
 
-During a dose alarm, press **GPIO 15** to `POST /iot/device/me/doses/:scheduleId/mark` with `TAKEN` and silence the buzzer.
+- **GPIO 15** during a medication alarm → `POST .../doses/:scheduleId/mark` (`TAKEN`).
+- **GPIO 16/17/18** during mood prompt → `POST .../mood` (`sad` / `neutral` / `happy`).
+- **GPIO 16/17/18** during blood pressure / sugar alarm → `POST .../metrics` (`low` / `normal` / `high`) and mark dose `TAKEN`.

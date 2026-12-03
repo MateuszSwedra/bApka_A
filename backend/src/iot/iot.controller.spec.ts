@@ -14,6 +14,7 @@ describe('IotController', () => {
     getDeviceState: jest.fn(),
     markDoseFromDevice: jest.fn(),
     moodFromDevice: jest.fn(),
+    metricFromDevice: jest.fn(),
     sosFromDevice: jest.fn(),
   };
 

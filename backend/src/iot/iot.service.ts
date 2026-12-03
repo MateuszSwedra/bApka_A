@@ -11,11 +11,13 @@ import { UsersService } from '../users/users.service';
 import { SchedulesService } from '../schedules/schedules.service';
 import { DOSE_CONFIRMATION_WINDOW_MINUTES } from '../common/dose-windows';
 import {
+  formatLocalHm,
   formatLocalYmd,
   getAppTimezone,
   getLocalDayRange,
   scheduledAtOnLocalDay,
 } from '../common/app-timezone';
+import { normalizeHm } from '../common/normalize-hm';
 import { scheduleAppliesToDate } from '../schedules/schedule-applies';
 import {
   randomClaimCode,
@@ -25,6 +27,30 @@ import {
 } from './iot-crypto';
 
 const CLAIM_TTL_MS = 15 * 60 * 1000;
+
+type DeviceMetricLevel = 'low' | 'normal' | 'high';
+type DeviceMetricType = 'BP' | 'GLUCOSE';
+
+const METRIC_PRESETS: Record<
+  DeviceMetricType,
+  Record<DeviceMetricLevel, { value?: number; unit?: string; systolic?: number; diastolic?: number }>
+> = {
+  GLUCOSE: {
+    low: { value: 70, unit: 'mg/dL' },
+    normal: { value: 100, unit: 'mg/dL' },
+    high: { value: 180, unit: 'mg/dL' },
+  },
+  BP: {
+    low: { systolic: 90, diastolic: 60, unit: 'mmHg' },
+    normal: { systolic: 120, diastolic: 80, unit: 'mmHg' },
+    high: { systolic: 160, diastolic: 100, unit: 'mmHg' },
+  },
+};
+
+function hmToMinutes(hm: string): number {
+  const [h, m] = hm.split(':').map((x) => Number(x));
+  return h * 60 + m;
+}
 
 export type AuthenticatedDevice = {
   id: string;
@@ -271,6 +297,7 @@ export class IotService {
           lastMood: true,
           lastMoodAt: true,
           moodEnabled: true,
+          moodCheckTimes: true,
         },
       }),
     ]);
@@ -282,9 +309,12 @@ export class IotService {
         now.getTime() <= scheduledMs + windowMs;
       const pending = log.status === 'PENDING';
       const shouldAlarm = pending && inWindow;
+      const activityType =
+        log.schedule.inventory?.type?.trim()?.toUpperCase() || 'MEDICATION';
       return {
         logId: log.id,
         scheduleId: log.schedule.id,
+        activityType,
         medication:
           log.schedule.inventory?.name?.trim() ||
           log.schedule.medication?.trim() ||
@@ -298,6 +328,15 @@ export class IotService {
     });
 
     const weekday = this.localWeekdayIndex(now, tz); // 0=Pn … 6=Nd
+    const moodPrompt = await this.resolveMoodPrompt(
+      device.dependentUserId,
+      dependent?.moodEnabled === true,
+      dependent?.moodCheckTimes ?? [],
+      now,
+      tz,
+      windowMs,
+    );
+    const doseAlarm = doses.some((d) => d.shouldAlarm);
 
     return {
       serverTime: now.toISOString(),
@@ -317,9 +356,59 @@ export class IotService {
             moodEnabled: dependent.moodEnabled,
           }
         : null,
-      shouldAlarm: doses.some((d) => d.shouldAlarm),
+      shouldAlarm: doseAlarm || moodPrompt.active,
+      moodPrompt,
       doses,
     };
+  }
+
+  private async resolveMoodPrompt(
+    userId: string,
+    moodEnabled: boolean,
+    moodCheckTimes: string[],
+    now: Date,
+    tz: string,
+    windowMs: number,
+  ): Promise<{ active: boolean; slotTime: string | null }> {
+    if (!moodEnabled) {
+      return { active: false, slotTime: null };
+    }
+
+    const nowHm = formatLocalHm(now, tz);
+    const nowMin = hmToMinutes(nowHm);
+    const windowMin = Math.max(1, Math.round(windowMs / 60_000));
+
+    let activeSlot: string | null = null;
+    for (const raw of moodCheckTimes) {
+      const slot = normalizeHm(String(raw));
+      if (!slot) continue;
+      const slotMin = hmToMinutes(slot);
+      const delta = Math.abs(nowMin - slotMin);
+      const wrapDelta = Math.min(delta, 24 * 60 - delta);
+      if (wrapDelta <= windowMin) {
+        activeSlot = slot;
+        break;
+      }
+    }
+
+    if (!activeSlot) {
+      return { active: false, slotTime: null };
+    }
+
+    const recentSince = new Date(now.getTime() - windowMs);
+    const recentMood = await this.prisma.moodLog.findFirst({
+      where: {
+        userId,
+        createdAt: { gte: recentSince },
+      },
+      select: { id: true },
+    });
+
+    if (recentMood) {
+      return { active: false, slotTime: activeSlot };
+    }
+
+    return { active: true, slotTime: activeSlot };
   }
 
   async markDoseFromDevice(
@@ -353,6 +442,54 @@ export class IotService {
         'DEVICE_ESP32',
       );
       return { duplicate: false as const, mood: result };
+    });
+  }
+
+  async metricFromDevice(
+    device: AuthenticatedDevice,
+    type: DeviceMetricType,
+    level: DeviceMetricLevel,
+    scheduleId?: string,
+    clientEventId?: string,
+  ) {
+    return this.withIdempotency(device.id, clientEventId, 'METRIC', async () => {
+      await this.touchLastSeen(device.id);
+      const preset = METRIC_PRESETS[type]?.[level];
+      if (!preset) {
+        throw new BadRequestException('Nieprawidłowy typ lub poziom metryki');
+      }
+
+      const log = await this.prisma.healthMetricLog.create({
+        data: {
+          userId: device.dependentUserId,
+          type,
+          measuredAt: new Date(),
+          value: preset.value ?? null,
+          unit: preset.unit ?? null,
+          systolic: preset.systolic ?? null,
+          diastolic: preset.diastolic ?? null,
+          pulse: null,
+          source: 'DEVICE_ESP32',
+        },
+      });
+
+      let dose = null;
+      const sid = scheduleId?.trim();
+      if (sid) {
+        dose = await this.schedules.markDose(
+          device.dependentUserId,
+          sid,
+          'TAKEN',
+          'DEVICE_ESP32',
+        );
+      }
+
+      return {
+        duplicate: false as const,
+        metric: log,
+        level,
+        dose,
+      };
     });
   }
 

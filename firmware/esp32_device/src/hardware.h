@@ -13,3 +13,7 @@ void hardwareSosBegin();
 bool hardwareSosPressedRaw();
 void hardwareConfirmBegin();
 bool hardwareConfirmPressedRaw();
+void hardwareScaleBegin();
+bool hardwareScaleLowPressedRaw();
+bool hardwareScaleNormalPressedRaw();
+bool hardwareScaleHighPressedRaw();
