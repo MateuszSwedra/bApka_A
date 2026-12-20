@@ -20,6 +20,7 @@ import {
   buildLoadReport,
   LoadReport,
   LoadSample,
+  NFR_TIME_LIMITS,
   RENDER_FREE_LIKE_LIMITS,
   runConcurrent,
 } from '../load/load-metrics';
@@ -31,11 +32,6 @@ const SCHEDULE_COUNT = Number(process.env.LOAD_SCHEDULES || 200);
 const DOSE_LOG_COUNT = Number(process.env.LOAD_DOSE_LOGS || 500);
 
 const MAX_ERROR_RATE = 0.02;
-/**
- * Soft gate przy API 0.5 CPU / 512 MB — stats z 500 DoseLog bywa >10 s p95.
- * W pracy cytuj faktyczne p95 z JSON; to nie jest SLA Render.
- */
-const MAX_P95_MS = Number(process.env.LOAD_MAX_P95_MS || 20000);
 
 function writeReport(report: LoadReport): void {
   const dir = path.join(__dirname, '..', 'load', 'results');
@@ -168,9 +164,10 @@ describe('Load — API + DB (Docker limits ≈ Render Free)', () => {
       writeReport(report);
 
       expect(report.errorRate).toBeLessThanOrEqual(MAX_ERROR_RATE);
-      expect(report.latencyMs.p95).toBeLessThanOrEqual(MAX_P95_MS);
+      expect(report.latencyMs.p95).toBeLessThanOrEqual(NFR_TIME_LIMITS.l01.p95Ms);
+      expect(report.wallClockMs).toBeLessThanOrEqual(NFR_TIME_LIMITS.l01.wallMs);
       expect(report.successCount).toBeGreaterThan(0);
-    }, 180000);
+    }, NFR_TIME_LIMITS.l01.jestMs);
   });
 
   describe('L-02 GET dose stats under DoseLog volume + concurrency', () => {
@@ -221,8 +218,9 @@ describe('Load — API + DB (Docker limits ≈ Render Free)', () => {
       writeReport(report);
 
       expect(report.errorRate).toBeLessThanOrEqual(MAX_ERROR_RATE);
-      expect(report.latencyMs.p95).toBeLessThanOrEqual(MAX_P95_MS);
+      expect(report.latencyMs.p95).toBeLessThanOrEqual(NFR_TIME_LIMITS.l02.p95Ms);
+      expect(report.wallClockMs).toBeLessThanOrEqual(NFR_TIME_LIMITS.l02.wallMs);
       expect(report.successCount).toBeGreaterThan(0);
-    }, 180000);
+    }, NFR_TIME_LIMITS.l02.jestMs);
   });
 });

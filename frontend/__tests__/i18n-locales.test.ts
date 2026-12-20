@@ -15,12 +15,21 @@ function leafKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return keys.sort();
 }
 
+/** PL ma formy few/many; EN tylko one/other — porównujemy klucz bazowy. */
+function withoutPluralSuffix(key: string): string {
+  return key.replace(/_(zero|one|two|few|many|other)$/, '');
+}
+
+function uniqueBaseKeys(keys: string[]): string[] {
+  return [...new Set(keys.map(withoutPluralSuffix))].sort();
+}
+
 describe('i18n locales', () => {
   const plKeys = leafKeys(pl as Record<string, unknown>);
   const enKeys = leafKeys(en as Record<string, unknown>);
 
   it('pl and en have the same translation keys', () => {
-    expect(enKeys).toEqual(plKeys);
+    expect(uniqueBaseKeys(enKeys)).toEqual(uniqueBaseKeys(plKeys));
   });
 
   it('calendar month arrays have 12 entries', () => {

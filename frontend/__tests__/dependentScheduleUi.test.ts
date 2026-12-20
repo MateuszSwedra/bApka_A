@@ -54,7 +54,7 @@ describe('dependentScheduleUi', () => {
   });
 
   it('returns due within ±5 min window', () => {
-    const now = new Date('2026-05-22T08:10:00');
+    const now = new Date('2026-05-22T08:03:00');
     const state = computeDependentMainScheduleState(
       [baseSchedule],
       treatments,

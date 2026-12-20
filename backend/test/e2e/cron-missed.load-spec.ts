@@ -18,12 +18,11 @@ import { closeDbPool, dbQuery, resetDatabase } from './helpers/db';
 import {
   buildLoadReport,
   LoadReport,
+  NFR_TIME_LIMITS,
   RENDER_FREE_LIKE_LIMITS,
 } from '../load/load-metrics';
 
 const PENDING_COUNT = Number(process.env.LOAD_CRON_PENDING || 1000);
-/** Soft gate: jeden przebieg joba na 1000 wierszach (lokalnie / ograniczona DB). */
-const MAX_JOB_MS = Number(process.env.LOAD_CRON_MAX_MS || 120000);
 
 function writeReport(report: LoadReport): void {
   const dir = path.join(__dirname, '..', 'load', 'results');
@@ -153,7 +152,7 @@ describe('Load — Cron markMissedDoses (CR-01)', () => {
       expect(Number(pendingLeft[0].count)).toBe(0);
       expect(Number(missed[0].count)).toBe(PENDING_COUNT);
       expect(notifications.notifyDoseMissed).toHaveBeenCalled();
-      expect(jobMs).toBeLessThanOrEqual(MAX_JOB_MS);
-    }, 180000);
+      expect(jobMs).toBeLessThanOrEqual(NFR_TIME_LIMITS.cr01.jobMs);
+    }, NFR_TIME_LIMITS.cr01.jestMs);
   });
 });

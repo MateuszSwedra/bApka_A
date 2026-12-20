@@ -1,0 +1,172 @@
+# Potok CI:
+# 1) izolowany Postgres 15 tylko dla testów (port 5434, nie baza dev 5433)
+# 2) zestaw funkcjonalny
+# 3) NFR na stosie z limitami CPU/RAM
+# 4) pokrycie kodu z progami — spadek poniżej progu = FAIL
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Isolated DB tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: bapka_e2e
+          POSTGRES_PASSWORD: bapka_e2e
+          POSTGRES_DB: bapka_e2e
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U bapka_e2e -d bapka_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      NODE_ENV: test
+      FORCE_COLOR: '1'
+      E2E_SKIP_DOCKER: '1'
+      SKIP_NFR: '1'
+      JWT_SECRET: e2e-live-jwt-secret-do-not-use-in-production
+      JWT_EXPIRES_IN: never
+      APP_TIMEZONE: Europe/Warsaw
+      TZ: Europe/Warsaw
+      DATABASE_URL: postgresql://bapka_e2e:bapka_e2e@127.0.0.1:5434/bapka_e2e?schema=public
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Prisma generate
+        working-directory: backend
+        run: npm run prisma:generate
+
+      - name: Migrate isolated Postgres
+        working-directory: backend
+        run: npm run test:e2e:live:migrate
+
+      - name: Functional suite on isolated DB
+        run: npm test
+
+  nfr:
+    name: NFR
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: test
+
+    env:
+      NODE_ENV: test
+      FORCE_COLOR: '1'
+      JWT_SECRET: e2e-live-jwt-secret-do-not-use-in-production
+      JWT_EXPIRES_IN: never
+      APP_TIMEZONE: Europe/Warsaw
+      TZ: Europe/Warsaw
+      DATABASE_URL: postgresql://bapka_e2e:bapka_e2e@127.0.0.1:5434/bapka_e2e?schema=public
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+
+      - name: NFR on isolated load stack
+        working-directory: backend
+        run: npm run test:load:nfr
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NODE_ENV: test
+      FORCE_COLOR: '1'
+      JWT_SECRET: test-jwt-secret-do-not-use-in-production
+      JWT_EXPIRES_IN: never
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Backend coverage
+        working-directory: backend
+        run: npm run test:cov
+
+      - name: Frontend coverage
+        working-directory: frontend
+        run: npm run test:cov
+
+      - name: Coverage summary
+        run: node ./scripts/check-coverage-summary.cjs
+
+      - name: Upload backend coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage
+          if-no-files-found: error
+
+      - name: Upload frontend coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+          if-no-files-found: error

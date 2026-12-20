@@ -18,13 +18,14 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "test:e2e:live:up": "docker compose -f ../docker-compose.e2e.yml up -d --wait",
+    "prisma:generate": "prisma generate",
+    "test:e2e:live:up": "node ./scripts/e2e-up.cjs",
     "test:e2e:live:migrate": "node ./scripts/e2e-migrate.cjs",
-    "test:e2e:live": "npm run test:e2e:live:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand",
+    "test:e2e:live": "npm run test:e2e:live:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --bail",
     "test:load:api:up": "docker compose -f ../docker-compose.load.yml up -d --build --wait",
-    "test:load:api": "npm run test:load:api:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --testPathPatterns=api-db.load-spec",
-    "test:load:cron": "npm run test:e2e:live:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --testPathPatterns=cron-missed.load-spec",
-    "test:load:sos": "npm run test:load:api:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --testPathPatterns=sos-latency.load-spec",
+    "test:load:api": "npm run test:load:api:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-load.json --runInBand --testPathPatterns=api-db.load-spec",
+    "test:load:cron": "npm run test:e2e:live:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-load.json --runInBand --testPathPatterns=cron-missed.load-spec",
+    "test:load:sos": "npm run test:load:api:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-load.json --runInBand --testPathPatterns=sos-latency.load-spec",
     "test:load:nfr": "npm run test:load:api && npm run test:load:cron && npm run test:load:sos",
     "test:all": "npm run test && npm run test:e2e"
   },
@@ -95,9 +96,20 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.(t|j)s",
+      "!**/*.spec.ts",
+      "!**/main.ts"
     ],
     "coverageDirectory": "../coverage",
+    "coverageReporters": ["text", "text-summary", "lcov", "json-summary"],
+    "coverageThreshold": {
+      "global": {
+        "statements": 68,
+        "branches": 55,
+        "functions": 65,
+        "lines": 70
+      }
+    },
     "testEnvironment": "node",
     "setupFiles": [
       "<rootDir>/../test/jest-setup.ts"

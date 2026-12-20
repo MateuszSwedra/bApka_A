@@ -41,6 +41,33 @@ export const RENDER_FREE_LIKE_LIMITS: LoadEnvironment = {
   note: 'Limity Docker ≈ Render Free (web); pomiar lokalny, bez kosztów chmury.',
 };
 
+/**
+ * Bramki czasu NFR przy stosie 0.5 CPU / 512 MB.
+ * Zapas względem pomiarów: L-01 p95 ~3.3 s, L-02 p95 ~14 s / wall ~72 s,
+ * CR-01 job ~7 s, S-01 p95 ~2.4 s. Przekroczenie = FAIL.
+ */
+export const NFR_TIME_LIMITS = {
+  l01: {
+    p95Ms: Number(process.env.LOAD_L01_MAX_P95_MS || 8000),
+    wallMs: Number(process.env.LOAD_L01_MAX_WALL_MS || 30000),
+    jestMs: 60000,
+  },
+  l02: {
+    p95Ms: Number(process.env.LOAD_L02_MAX_P95_MS || 20000),
+    wallMs: Number(process.env.LOAD_L02_MAX_WALL_MS || 120000),
+    jestMs: 150000,
+  },
+  cr01: {
+    jobMs: Number(process.env.LOAD_CRON_MAX_MS || 20000),
+    jestMs: 90000,
+  },
+  s01: {
+    p95Ms: Number(process.env.LOAD_SOS_MAX_P95_MS || 8000),
+    wallMs: Number(process.env.LOAD_SOS_MAX_WALL_MS || 30000),
+    jestMs: 60000,
+  },
+} as const;
+
 export function buildLoadReport(opts: {
   id: string;
   label: string;

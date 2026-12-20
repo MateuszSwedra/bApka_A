@@ -14,6 +14,7 @@ import {
   buildLoadReport,
   LoadReport,
   LoadSample,
+  NFR_TIME_LIMITS,
   RENDER_FREE_LIKE_LIMITS,
   runConcurrent,
 } from '../load/load-metrics';
@@ -22,7 +23,6 @@ const BASE_URL = process.env.LOAD_BASE_URL || 'http://127.0.0.1:3001';
 const CONCURRENCY = Number(process.env.LOAD_SOS_CONCURRENCY || 40);
 const TOTAL_REQUESTS = Number(process.env.LOAD_SOS_REQUESTS || 200);
 const MAX_ERROR_RATE = 0.02;
-const MAX_P95_MS = Number(process.env.LOAD_SOS_MAX_P95_MS || 20000);
 
 function writeReport(report: LoadReport): void {
   const dir = path.join(__dirname, '..', 'load', 'results');
@@ -110,9 +110,10 @@ describe('Load — SOS latency (S-01)', () => {
       writeReport(report);
 
       expect(report.errorRate).toBeLessThanOrEqual(MAX_ERROR_RATE);
-      expect(report.latencyMs.p95).toBeLessThanOrEqual(MAX_P95_MS);
+      expect(report.latencyMs.p95).toBeLessThanOrEqual(NFR_TIME_LIMITS.s01.p95Ms);
+      expect(report.wallClockMs).toBeLessThanOrEqual(NFR_TIME_LIMITS.s01.wallMs);
       expect(Number(sosCount[0].count)).toBe(TOTAL_REQUESTS);
       expect(report.successCount).toBe(TOTAL_REQUESTS);
-    }, 180000);
+    }, NFR_TIME_LIMITS.s01.jestMs);
   });
 });

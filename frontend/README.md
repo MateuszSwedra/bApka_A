@@ -97,7 +97,7 @@ npm run test:cov
 npm run lint
 ```
 
-Pokrycie: helpery (PIN, kalendarz, mood/insights charts, i18n parity, toury) — nie pełne E2E ekranów.
+Pokrycie: helpery (PIN, kalendarz, mood/insights charts, i18n parity, toury) — nie pełne E2E ekranów. Progi Jesta: linie ≥ 47%, instrukcje ≥ 45%, funkcje ≥ 48%, gałęzie ≥ 37%. W CI job **Coverage**.
 
 ## Prawne / formalne
 

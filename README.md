@@ -293,11 +293,24 @@ Wszystkie wrażliwe endpointy wymagają JWT. Tworzenie/odczyt po `userId` — ty
 Z katalogu głównego:
 
 ```bash
-npm test                 # unit (backend + frontend) + mock HTTP integration
+npm test                 # jedno polecenie: unit + mock HTTP + frontend + PG/E2E + NFR
+npm run test:ci          # lokalnie to samo co npm test
+npm run test:cov         # pokrycie backend + frontend (progi Jesta)
 npm run test:backend     # backend unit + mock e2e
 npm run test:frontend
-npm run test:e2e:live    # prawdziwe API e2e na Postgres — wymaga Dockera
+npm run test:e2e:live    # tylko prawdziwe API e2e na Postgres — wymaga Dockera
 ```
+
+`npm test` wymaga Dockera (Postgres e2e na 5434 oraz stos load z limitem 0.5 CPU / 512 MB). Zestaw działa w trybie **fail-fast**. Na końcu konsola wypisuje każdy przypadek z notatek (`A-02 PASS` itd.), pogrupowany kategoriami, ze ścieżką do pliku.
+
+NFR ma twarde limity czasu — przekroczenie = FAIL:
+
+| ID | Limit |
+|----|--------|
+| L-01 | p95 ≤ 8 s, cały przebieg ≤ 30 s |
+| L-02 | p95 ≤ 20 s, cały przebieg ≤ 120 s |
+| CR-01 | job 1000 PENDING→MISSED ≤ 20 s |
+| S-01 | p95 ≤ 8 s, cały przebieg ≤ 30 s |
 
 | Warstwa | Skrypt | Opis |
 |---------|--------|------|
@@ -305,8 +318,22 @@ npm run test:e2e:live    # prawdziwe API e2e na Postgres — wymaga Dockera
 | Unit frontend | `cd frontend && npm test` | Helpery (PIN, kalendarz, i18n, insights) — bez UI |
 | Integration (mock) | `cd backend && npm run test:e2e` | HTTP + Nest, **Prisma zmockowana** — bez Dockera, szybki smoke |
 | **E2E API (live)** | `npm run test:e2e:live` | Pełny `AppModule`, **prawdziwy JWT + Postgres** |
+| **NFR** | `npm test` (L/CR/S) | Load API/DB, Cron, SOS na Dockerze 0.5 CPU / 512 MB |
+| **CI** | push / PR → `.github/workflows/ci.yml` | Izolowany Postgres 5434, testy, NFR, coverage |
+| **Coverage** | `npm run test:cov` | Backend: linie ≥ 70%, instrukcje ≥ 68%, funkcje ≥ 65%, gałęzie ≥ 55%. Frontend: linie ≥ 47%, instrukcje ≥ 45%, funkcje ≥ 48%, gałęzie ≥ 37% |
 
-Live e2e **nie** jest w domyślnym `npm test` (żeby lokalny przebieg nie wymagał Dockera).
+GitHub Actions po każdym pushu i PR (osobne joby, nie `npm test` w całości):
+1. Job **Isolated DB tests** — serwis Postgres 15 (`bapka_e2e`, port **5434**), `prisma migrate deploy`, potem testy funkcjonalne (`SKIP_NFR=1`). To nie jest baza developerska (`5433`). Kontener znika po zakończeniu joba.
+2. Job **NFR** — osobny stos load z limitem 0.5 CPU / 512 MB.
+3. Job **Coverage** — raport + artefakty `backend-coverage` i `frontend-coverage`; spadek poniżej progu kończy się FAIL.
+
+Ochrona gałęzi `main` ustawia się ręcznie w GitHubie (nie da się jej włączyć samym plikiem YAML):
+1. Wypchnij gałąź z `.github/workflows/ci.yml` i poczekaj, aż na PR albo na `main` pojawią się checki `Isolated DB tests`, `NFR` i `Coverage`.
+2. Repo → **Settings** → **Branches** → **Add branch protection rule** (albo **Add ruleset**).
+3. Branch name pattern: `main`.
+4. Włącz **Require a pull request before merging** oraz **Require status checks to pass before merging**.
+5. Zaznacz wymagane checki: `Isolated DB tests`, `NFR`, `Coverage`.
+6. Zapisz. Merge do `main` przejdzie dopiero po zielonych trzech jobach.
 
 ### API e2e na żywej bazie
 
@@ -319,15 +346,15 @@ npm run test:e2e:live
 
 | Plik | Rola |
 |------|------|
-| `backend/test/e2e/domain.e2e-spec.ts` | Scenariusz opieki end-to-end |
-| `backend/test/e2e/security.e2e-spec.ts` | Auth / IDOR / walidacja |
+| `backend/test/e2e/postgres.integration-spec.ts` | PG-01…PG-03: pairing, 403, SOS na prawdziwym Postgresie |
+| `backend/test/e2e/care.e2e-spec.ts` | E-01…E-02: ścieżka opieki i odmowa bez pairingu |
 | `backend/test/e2e/helpers/` | Boot aplikacji, reset DB (`TRUNCATE`), rejestracja JWT |
 
-**Scenariusz domenowy (`domain`):**  
-rejestracja CARETAKER + DEPENDENT → PIN pairing → dodanie leku i harmonogramu → lista schedule → oznaczenie dawki `TAKEN` → stats → usunięcie z apteczki (cascade) → SOS.
+**Ścieżka opieki (`care`):**  
+rejestracja CARETAKER + DEPENDENT → PIN pairing → lek i harmonogram → oznaczenie dawki `TAKEN` → SOS; bez pairingu opiekun nie widzi danych seniora.
 
-**Scenariusze bezpieczeństwa (`security`):**  
-request bez tokena → 401/403; niesparowany opiekun nie tworzy schedule cudzego dependent → 403; usunięcie cudzego inventory → 403; złe `time` → 400.
+**Postgres integration:**  
+zapis Connection po PIN, 403 dla obcego opiekuna, SOS zapisany w `SosLog` przy stubie `notifySos`.
 
 Cron i push (Expo/Firebase) są **stubowane** w teście — weryfikujemy kontrakt HTTP i zapis w bazie, nie dostarczanie powiadomień.  
 Szczegóły: [`backend/README.md`](backend/README.md).

@@ -78,13 +78,31 @@ Authorization: Bearer <access_token>
 
 ## Testy
 
+Z katalogu głównego repozytorium **jedno polecenie** odpala cały zestaw z notatek, łącznie z NFR:
+
+```bash
+npm test
+```
+
 | Skrypt | Co robi | Wymaga Dockera? |
 |--------|---------|-----------------|
-| `npm test` | Unit (`src/**/*.spec.ts`) | nie |
+| `npm test` (backend) | Unit (`src/**/*.spec.ts`) | nie |
 | `npm run test:e2e` | Integration HTTP, Prisma **mock** (`test/integration/`, `test/app.e2e-spec.ts`) | nie |
-| `npm run test:e2e:live` | API e2e na **prawdziwym** Postgresie | **tak** |
+| `npm run test:e2e:live` | PG + E2E na **prawdziwym** Postgresie | **tak** (lokalnie) |
 | `npm run test:all` | Unit + mock e2e | nie |
+| `npm run test:load:nfr` | Load API/DB, Cron, SOS (wchodzi też w główne `npm test`) | **tak** |
 | `npm run lint` | ESLint | nie |
+
+CI (`.github/workflows/ci.yml`) po pushu i PR:
+- job **Isolated DB tests** stawia **izolowany** Postgres 15 (`bapka_e2e` / port 5434), nie bazę dev z `docker-compose.yml` (5433),
+- robi `prisma migrate deploy` na tej bazie,
+- odpala testy funkcjonalne (`SKIP_NFR=1`),
+- osobny job **NFR** na stosie load,
+- osobny job **Coverage** z progami (backend linie ≥ 70%, instrukcje ≥ 68%, funkcje ≥ 65%, gałęzie ≥ 55%).
+
+Ochrona `main` (wymagane checki `Isolated DB tests`, `NFR`, `Coverage`) włącza się ręcznie w GitHub: Settings → Branches.
+
+Zestaw jest **fail-fast** i na końcu wypisuje podsumowanie ID. NFR ma limity czasu: L-01 p95 8 s / wall 30 s, L-02 p95 20 s / wall 120 s, CR-01 job 20 s, S-01 p95 8 s / wall 30 s.
 
 ### Live e2e (API + Postgres)
 
@@ -99,12 +117,12 @@ npm run test:e2e:live
 |---------|---------|
 | Compose | `../docker-compose.e2e.yml` → `bapka_db_e2e` |
 | Port / DB | `localhost:5434` / `bapka_e2e` |
-| Config Jest | `test/e2e/jest-e2e-live.json` |
-| Specs | `domain.e2e-spec.ts`, `security.e2e-spec.ts` |
+| Config Jest | `test/e2e/jest-e2e-live.json` (PG + E2E); load: `test/e2e/jest-load.json` |
+| Specs | `postgres.integration-spec.ts`, `care.e2e-spec.ts` |
 
-**`domain.e2e-spec.ts`** — jeden przepływ opieki: register (opiekun + podopieczny) → `generate-pin` / `pair-with-pin` → `POST inventory` + `POST schedules` → `GET schedules` → `PATCH …/mark` (TAKEN) → stats → `DELETE inventory` → `POST /users/me/sos` (+ lista SOS dla opiekuna).
+**`care.e2e-spec.ts`** — przepływ opieki: register (opiekun + podopieczny) → PIN pairing → lek i harmonogram → dawka `TAKEN` → SOS; bez pairingu odmowa dostępu.
 
-**`security.e2e-spec.ts`** — brak `Authorization`; niesparowany caretaker → 403 na schedule; cudze inventory → 403; niepoprawne `time` → 400.
+**`postgres.integration-spec.ts`** — zapis Connection, 403 dla obcego opiekuna, SOS w bazie przy stubie powiadomień.
 
 Powiadomienia (`NotificationsService` / Firebase) i `CronService` są **nadpisane stubami**, żeby test nie zależał od FCM ani od crona co minutę.
 

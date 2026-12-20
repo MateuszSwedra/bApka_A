@@ -14,4 +14,14 @@ module.exports = {
     'constants/notificationSounds.ts',
     '!**/__tests__/**',
   ],
+  coverageDirectory: '<rootDir>/coverage',
+  coverageReporters: ['text', 'text-summary', 'lcov', 'json-summary'],
+  coverageThreshold: {
+    global: {
+      statements: 45,
+      branches: 37,
+      functions: 48,
+      lines: 47,
+    },
+  },
 };

@@ -13,6 +13,7 @@ android/
 coverage/
 **/coverage/
 *.lcov
+.tmp/
 
 
 .env

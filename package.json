@@ -2,9 +2,12 @@
   "name": "bapka",
   "private": true,
   "scripts": {
-    "test": "npm run test --prefix backend && npm run test --prefix frontend && npm run test:e2e --prefix backend",
+    "test": "node ./scripts/run-functional-tests.cjs",
+    "test:ci": "npm test",
     "test:backend": "npm run test:all --prefix backend",
     "test:frontend": "npm run test --prefix frontend",
-    "test:e2e:live": "npm run test:e2e:live --prefix backend"
+    "test:e2e:live": "npm run test:e2e:live --prefix backend",
+    "test:cov": "npm run test:cov --prefix backend && npm run test:cov --prefix frontend && node ./scripts/check-coverage-summary.cjs",
+    "test:nfr": "npm run test:load:nfr --prefix backend"
   }
 }
