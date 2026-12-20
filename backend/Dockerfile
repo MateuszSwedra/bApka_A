@@ -3,6 +3,9 @@ FROM node:20-alpine
 WORKDIR /app
 
 COPY package*.json ./
+# postinstall = prisma generate; schemat musi być w obrazie przed npm install
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 RUN npm install
 
 COPY . .
