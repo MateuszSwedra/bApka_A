@@ -46,3 +46,6 @@ backend/generated/
 *-firebase-adminsdk*.json
 backend/firebase-service-account.json
 frontend/.json
+docs/notatki-obrona-testy.md
+backend/test/load/results/*.json
+!backend/test/load/results/.gitkeep
