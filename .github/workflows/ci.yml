@@ -110,6 +110,10 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Prisma generate
+        working-directory: backend
+        run: npm run prisma:generate
+
       - name: NFR on isolated load stack
         working-directory: backend
         run: npm run test:load:nfr
@@ -124,6 +128,8 @@ jobs:
       FORCE_COLOR: '1'
       JWT_SECRET: test-jwt-secret-do-not-use-in-production
       JWT_EXPIRES_IN: never
+      APP_TIMEZONE: Europe/Warsaw
+      TZ: Europe/Warsaw
 
     steps:
       - name: Checkout
@@ -145,6 +151,10 @@ jobs:
       - name: Install frontend
         working-directory: frontend
         run: npm ci
+
+      - name: Prisma generate
+        working-directory: backend
+        run: npm run prisma:generate
 
       - name: Backend coverage
         working-directory: backend

@@ -23,6 +23,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AccessControlService } from '../common/access-control.service';
 import { createPrismaMock, PrismaMock } from '../../test/helpers/prisma.mock';
+import { scheduledAtOnLocalDay } from '../common/app-timezone';
 
 function mockScheduleFindUnique(prisma: PrismaMock, inventoryId: string | null = 'inv-1') {
   prisma.schedule.findUnique.mockImplementation((args: { select?: { inventoryId?: boolean } }) => {
@@ -119,8 +120,7 @@ describe('Category D - inventory and dose stock side effects', () => {
 
     describe('D-03 first TAKEN decrements stock [K]', () => {
       it('decrements currentPills on first PENDING -> TAKEN', async () => {
-        const scheduled = new Date();
-        scheduled.setHours(14, 0, 0, 0);
+        const scheduled = scheduledAtOnLocalDay('14:00');
         jest.useFakeTimers();
         jest.setSystemTime(scheduled);
 
@@ -151,8 +151,7 @@ describe('Category D - inventory and dose stock side effects', () => {
 
     describe('D-04 second confirmation is idempotent [K]', () => {
       it('does not decrement again when log already TAKEN', async () => {
-        const scheduled = new Date();
-        scheduled.setHours(14, 0, 0, 0);
+        const scheduled = scheduledAtOnLocalDay('14:00');
         jest.useFakeTimers();
         jest.setSystemTime(scheduled);
 

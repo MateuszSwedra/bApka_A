@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AccessControlService } from '../common/access-control.service';
 import { createPrismaMock } from '../../test/helpers/prisma.mock';
+import { formatLocalHm, scheduledAtOnLocalDay } from '../common/app-timezone';
 
 describe('SchedulesService', () => {
   let service: SchedulesService;
@@ -76,11 +77,8 @@ describe('SchedulesService', () => {
   describe('markDose', () => {
     it('updates existing log for today', async () => {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const time = `${hh}:${mm}`;
-      const scheduled = new Date(now);
-      scheduled.setSeconds(0, 0);
+      const time = formatLocalHm(now);
+      const scheduled = scheduledAtOnLocalDay(time);
 
       prisma.doseLog.findFirst.mockResolvedValue({ id: 'log-1', scheduledAt: scheduled, status: 'PENDING' });
       access.assertCanAccessSchedule.mockResolvedValue({ userId: 'dep-1' });
@@ -138,8 +136,7 @@ describe('SchedulesService', () => {
     });
 
     it('marks early confirmation as TAKEN (before scheduled time)', async () => {
-      const scheduled = new Date();
-      scheduled.setHours(14, 0, 0, 0);
+      const scheduled = scheduledAtOnLocalDay('14:00');
       const thirtyMinBefore = new Date(scheduled.getTime() - 30 * 60 * 1000);
 
       jest.useFakeTimers();
@@ -168,8 +165,7 @@ describe('SchedulesService', () => {
     });
 
     it('marks TAKEN as LATE after confirmation window', async () => {
-      const scheduled = new Date();
-      scheduled.setHours(8, 0, 0, 0);
+      const scheduled = scheduledAtOnLocalDay('08:00');
       const twoHoursLater = new Date(scheduled.getTime() + 2 * 60 * 60 * 1000);
 
       jest.useFakeTimers();

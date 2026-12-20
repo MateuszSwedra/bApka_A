@@ -23,7 +23,7 @@ import {
   enrichDailyEntry,
 } from './dose-stats.helpers';
 import { buildDoseStatsPayload } from './dose-stats.build';
-import { formatLocalYmd, getLocalDayRange } from '../common/app-timezone';
+import { formatLocalHm, formatLocalYmd, getLocalDayRange, scheduledAtOnLocalDay } from '../common/app-timezone';
 import { normalizeHm } from '../common/normalize-hm';
 import { DOSE_CONFIRMATION_WINDOW_MINUTES } from '../common/dose-windows';
 import { PrismaService } from '../prisma/prisma.service';
@@ -245,8 +245,7 @@ describe('Category C - schedules, dose window, adherence', () => {
 
     describe('C-05 TAKEN inside confirmation window [K]', () => {
       it('marks TAKEN when confirming at scheduled time', async () => {
-        const scheduled = new Date();
-        scheduled.setHours(14, 0, 0, 0);
+        const scheduled = scheduledAtOnLocalDay('14:00');
         jest.useFakeTimers();
         jest.setSystemTime(scheduled);
 
@@ -276,8 +275,7 @@ describe('Category C - schedules, dose window, adherence', () => {
 
     describe('C-06 LATE after confirmation window [K]', () => {
       it('marks LATE when confirming after window', async () => {
-        const scheduled = new Date();
-        scheduled.setHours(8, 0, 0, 0);
+        const scheduled = scheduledAtOnLocalDay('08:00');
         const afterWindow = new Date(
           scheduled.getTime() + (DOSE_CONFIRMATION_WINDOW_MINUTES + 1) * 60 * 1000,
         );
@@ -332,7 +330,7 @@ describe('Category C - schedules, dose window, adherence', () => {
     describe('C-08 update existing PENDING log', () => {
       it('updates existing log instead of creating a duplicate', async () => {
         const now = new Date();
-        const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const time = formatLocalHm(now);
 
         prisma.doseLog.findFirst.mockResolvedValue({
           id: 'log-1',

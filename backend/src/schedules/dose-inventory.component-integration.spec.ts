@@ -38,6 +38,7 @@ import { FirebaseSosService } from '../notifications/firebase-sos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { createPrismaMock, PrismaMock } from '../../test/helpers/prisma.mock';
+import { scheduledAtOnLocalDay } from '../common/app-timezone';
 
 const EXPO_TOKEN = 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]';
 
@@ -209,8 +210,7 @@ describe('Component Integration — inventory / SOS / markDose', () => {
     }
 
     it('first PENDING→TAKEN decrements pills; second TAKEN does not', async () => {
-      const scheduled = new Date();
-      scheduled.setHours(14, 0, 0, 0);
+      const scheduled = scheduledAtOnLocalDay('14:00');
       jest.useFakeTimers();
       jest.setSystemTime(scheduled);
 
