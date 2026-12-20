@@ -4,7 +4,7 @@
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET =
   process.env.JWT_SECRET || 'e2e-live-jwt-secret-do-not-use-in-production';
-process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
+process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || 'never';
 process.env.APP_TIMEZONE = process.env.APP_TIMEZONE || 'Europe/Warsaw';
 process.env.TZ = process.env.TZ || 'Europe/Warsaw';
 

@@ -11,12 +11,19 @@ export type AuthSession = {
 
 type Role = 'CARETAKER' | 'DEPENDENT' | 'HYBRID';
 
+/** Nest app (e2e in-process) albo bazowy URL HTTP (load na Docker API). */
+export type HttpTarget = INestApplication<App> | string;
+
+function asTarget(target: HttpTarget) {
+  return typeof target === 'string' ? target : target.getHttpServer();
+}
+
 export async function registerUser(
-  app: INestApplication<App>,
+  target: HttpTarget,
   opts: { email: string; password?: string; role: Role },
 ): Promise<AuthSession> {
   const password = opts.password ?? 'secret99';
-  const res = await request(app.getHttpServer())
+  const res = await request(asTarget(target))
     .post('/auth/register')
     .send({ email: opts.email, password, role: opts.role })
     .expect(201);

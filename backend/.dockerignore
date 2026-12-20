@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+test/load/results
+.git
+*.md
+.env
+firebase-service-account.json

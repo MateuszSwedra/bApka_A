@@ -1,0 +1,61 @@
+# Stos pod testy obciążeniowe — limity ≈ Render Free (web): 0.5 vCPU, 512 MB RAM.
+# API: http://127.0.0.1:3001  |  Postgres: 127.0.0.1:5434
+#
+#   docker compose -f docker-compose.load.yml up -d --build --wait
+#   cd backend && npm run test:load:api
+
+services:
+  db-e2e:
+    image: postgres:15-alpine
+    container_name: bapka_db_e2e
+    environment:
+      POSTGRES_USER: bapka_e2e
+      POSTGRES_PASSWORD: bapka_e2e
+      POSTGRES_DB: bapka_e2e
+    ports:
+      - '5434:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bapka_e2e -d bapka_e2e']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    # DB też ograniczona — wspólny wąski stos lokalny (nie pełny laptop).
+    cpus: 0.5
+    mem_limit: 512m
+    restart: unless-stopped
+
+  api-load:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bapka_api_load
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://bapka_e2e:bapka_e2e@db-e2e:5432/bapka_e2e?schema=public
+      JWT_SECRET: e2e-live-jwt-secret-do-not-use-in-production
+      JWT_EXPIRES_IN: never
+      PORT: 3000
+      TZ: Europe/Warsaw
+      APP_TIMEZONE: Europe/Warsaw
+      # Bez Firebase SA — SOS/push nie strzelają na zewnątrz w load.
+    ports:
+      - '3001:3000'
+    depends_on:
+      db-e2e:
+        condition: service_healthy
+    # Docelowy profil ≈ Render Free (web service).
+    cpus: 0.5
+    mem_limit: 512m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:3000/',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 60s
+    restart: unless-stopped

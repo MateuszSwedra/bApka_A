@@ -10,7 +10,7 @@ export type LiveApp = {
   moduleRef: TestingModule;
 };
 
-const notificationsMock = {
+export const notificationsMock = {
   formatMedName: jest.fn((s: { medication?: string | null }) => s.medication || 'lek'),
   formatUserName: jest.fn((u: { name?: string | null; email?: string | null }) =>
     u.name || u.email || 'User',
@@ -23,22 +23,20 @@ const notificationsMock = {
   notifyMood: jest.fn().mockResolvedValue(undefined),
 };
 
-const firebaseMock = {
+export const firebaseMock = {
   onModuleInit: jest.fn(),
+  isEnabled: jest.fn().mockReturnValue(false),
   sendSosAlarm: jest.fn().mockResolvedValue({ sent: false }),
 };
 
-const cronMock = {
+export const cronMock = {
   handleMedicationReminders: jest.fn(),
   handleMoodCheckReminders: jest.fn(),
   markMissedDoses: jest.fn(),
   handleInventoryAlerts: jest.fn(),
 };
 
-/**
- * Pełny AppModule + prawdziwy JWT/Prisma; cron i push nadpisane stubami.
- * Wymaga JWT_SECRET / DATABASE_URL z test/e2e/setup.ts (setupFiles).
- */
+
 export async function createLiveApp(): Promise<LiveApp> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],

@@ -13,8 +13,11 @@ import { resolveJwtExpiresIn, resolveJwtSecret } from './jwt-secret';
     PassportModule,
     JwtModule.register({
       secret: resolveJwtSecret(),
-      // Nest JWT accepts ms-style strings (e.g. 7d, 24h)
-      signOptions: { expiresIn: resolveJwtExpiresIn() as any },
+      // Brak expiresIn = JWT bez exp (sesja nie wygasa). Inaczej np. 7d / 30d.
+      signOptions: (() => {
+        const expiresIn = resolveJwtExpiresIn();
+        return expiresIn ? { expiresIn: expiresIn as any } : {};
+      })(),
     }),
   ],
   providers: [AuthService, JwtStrategy],

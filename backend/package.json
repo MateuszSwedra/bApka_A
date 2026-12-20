@@ -21,6 +21,11 @@
     "test:e2e:live:up": "docker compose -f ../docker-compose.e2e.yml up -d --wait",
     "test:e2e:live:migrate": "node ./scripts/e2e-migrate.cjs",
     "test:e2e:live": "npm run test:e2e:live:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand",
+    "test:load:api:up": "docker compose -f ../docker-compose.load.yml up -d --build --wait",
+    "test:load:api": "npm run test:load:api:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --testPathPatterns=api-db.load-spec",
+    "test:load:cron": "npm run test:e2e:live:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --testPathPatterns=cron-missed.load-spec",
+    "test:load:sos": "npm run test:load:api:up && npm run test:e2e:live:migrate && jest --config ./test/e2e/jest-e2e-live.json --runInBand --testPathPatterns=sos-latency.load-spec",
+    "test:load:nfr": "npm run test:load:api && npm run test:load:cron && npm run test:load:sos",
     "test:all": "npm run test && npm run test:e2e"
   },
   "dependencies": {

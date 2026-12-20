@@ -9,6 +9,15 @@ export function resolveJwtSecret(): string {
   return secret;
 }
 
-export function resolveJwtExpiresIn(): string {
-  return process.env.JWT_EXPIRES_IN?.trim() || '7d';
+/**
+ * Czas życia JWT. Brak / `never` / `none` / `0` → token bez `exp` (nie wygasa).
+ * Senior nie jest wylogowywany po czasie bezczynności.
+ * Opcjonalnie np. `7d`, `30d` gdy potrzebny TTL.
+ */
+export function resolveJwtExpiresIn(): string | undefined {
+  const raw = process.env.JWT_EXPIRES_IN?.trim();
+  if (!raw || /^(never|none|0)$/i.test(raw)) {
+    return undefined;
+  }
+  return raw;
 }

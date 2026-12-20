@@ -19,8 +19,18 @@ describe('jwt-secret', () => {
     expect(resolveJwtSecret()).toBe('abc');
   });
 
-  it('defaults expiresIn to 7d', () => {
+  it('defaults to no expiry (undefined)', () => {
     delete process.env.JWT_EXPIRES_IN;
-    expect(resolveJwtExpiresIn()).toBe('7d');
+    expect(resolveJwtExpiresIn()).toBeUndefined();
+  });
+
+  it('treats never as no expiry', () => {
+    process.env.JWT_EXPIRES_IN = 'never';
+    expect(resolveJwtExpiresIn()).toBeUndefined();
+  });
+
+  it('returns custom TTL when set', () => {
+    process.env.JWT_EXPIRES_IN = '30d';
+    expect(resolveJwtExpiresIn()).toBe('30d');
   });
 });

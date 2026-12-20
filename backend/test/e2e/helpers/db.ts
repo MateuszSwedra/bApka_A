@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import { Pool, QueryResultRow } from 'pg';
 
 let pool: Pool | null = null;
 
@@ -32,6 +32,15 @@ export async function resetDatabase(): Promise<void> {
   } finally {
     client.release();
   }
+}
+
+/** Surowy SELECT pod asercje integracyjne (prawdziwy Postgres). */
+export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  const result = await getPool().query<T>(sql, params);
+  return result.rows;
 }
 
 export async function closeDbPool(): Promise<void> {

@@ -437,9 +437,9 @@ describe('Category B - auth identity and credentials', () => {
       expect(resolveJwtSecret()).toBe('abc');
     });
 
-    it('defaults expiresIn to 7d', () => {
+    it('defaults to no expiry (undefined)', () => {
       delete process.env.JWT_EXPIRES_IN;
-      expect(resolveJwtExpiresIn()).toBe('7d');
+      expect(resolveJwtExpiresIn()).toBeUndefined();
     });
   });
 });

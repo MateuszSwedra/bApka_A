@@ -38,7 +38,7 @@ Z Docker Compose (zalecane): zobacz root README — `docker compose up --build`.
 |---------|----------|------|
 | `JWT_SECRET` | **tak** | Sekret JWT (aplikacja nie startuje bez niego) |
 | `DATABASE_URL` | tak | np. `postgresql://bapka_user:bapka_password@localhost:5433/bapka_db?schema=public` |
-| `JWT_EXPIRES_IN` | nie | Domyślnie `7d` |
+| `JWT_EXPIRES_IN` | nie | Domyslnie brak wygasania (`never`); opcjonalnie np. `7d` |
 | `CORS_ORIGINS` | w produkcji | Origins oddzielone przecinkami |
 | `APP_TIMEZONE` | nie | Domyślnie `Europe/Warsaw` |
 | `GOOGLE_CLIENT_ID` | nie | Audience dla Google Sign-In |

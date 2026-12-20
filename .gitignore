@@ -46,3 +46,6 @@ backend/generated/
 *-firebase-adminsdk*.json
 backend/firebase-service-account.json
 frontend/.json
+
+# Sciaga prywatna na obrone — nie do oficjalnego repo / pracy
+docs/notatki-obrona-testy.md
