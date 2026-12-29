@@ -93,6 +93,7 @@
     "addActivity": "Dodaj aktywność",
     "dayA11y": "{{day}}, {{status}}",
     "allDay": "Cały dzień",
+    "openDayView": "Plan dnia",
     "weekdayShort": {
       "1": "Pn",
       "2": "Wt",

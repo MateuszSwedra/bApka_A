@@ -8,7 +8,9 @@ import {
   ScrollView,
   PanResponder,
   Animated,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import {
   addMonths,
@@ -17,6 +19,7 @@ import {
   endOfWeek,
   format,
   isSameDay,
+  isSameMonth,
   isToday,
   parseISO,
   startOfMonth,
@@ -28,7 +31,7 @@ import { Theme } from '../../constants/theme';
 import { TREATMENT_VISUAL, type TreatmentType } from '../../constants/treatmentVisuals';
 import type { ScheduleItem } from '../../context/MedsContext';
 import { getScheduleTreatmentId } from '../../context/MedsContext';
-import { scheduleAppliesToDate } from '../../utils/scheduleHelpers';
+import { scheduleAppliesToDate, timeToMinutes } from '../../utils/scheduleHelpers';
 import { useBottomSheetDismiss } from '../../hooks/useBottomSheetDismiss';
 
 export type CalendarDepletionAlert = { date: string; inventoryItemName: string; pillsLeft?: number };
@@ -44,6 +47,10 @@ type DayChip = {
 type Props = {
   selectedDate: string;
   onSelectDate: (dateStr: string) => void;
+  /** Otwiera pełny godzinowy widok dnia (w pionie po kliknięciu dnia, w poziomie przyciskiem w panelu dnia). */
+  onOpenDay?: (dateStr: string) => void;
+  /** Opcjonalne kliknięcie aktywności w bocznym panelu dnia w trybie poziomym. */
+  onEventPress?: (sch: ScheduleItem, dateStr: string) => void;
   schedules: ScheduleItem[];
   treatments: { id: string; name: string; type?: TreatmentType }[];
   depletionAlerts: CalendarDepletionAlert[];
@@ -51,6 +58,7 @@ type Props = {
 };
 
 const MAX_CHIPS = 2;
+const MAX_LANDSCAPE_BARS = 3;
 const WEEK_STARTS_ON = 1 as const;
 const CELL_GAP = 3;
 const CELL_RADIUS = 8;
@@ -64,12 +72,17 @@ function weekdayLabels(t: (key: string) => string): string[] {
 export function AndroidStyleMonthCalendar({
   selectedDate,
   onSelectDate,
+  onOpenDay,
+  onEventPress,
   schedules,
   treatments,
   depletionAlerts,
   labelForSchedule,
 }: Props) {
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const isLandscape = width > height && width >= 560;
   const [visibleMonth, setVisibleMonth] = useState(() =>
     startOfMonth(parseISO(selectedDate)),
   );
@@ -216,142 +229,422 @@ export function AndroidStyleMonthCalendar({
     return years;
   }, [pickerYear]);
 
+  const selectedDaySchedules = useMemo(
+    () =>
+      schedules
+        .filter(s => scheduleAppliesToDate(s, selectedDate))
+        .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)),
+    [schedules, selectedDate],
+  );
+
+  const selectedDayAlerts = useMemo(
+    () => depletionAlerts.filter(a => a.date === selectedDate),
+    [depletionAlerts, selectedDate],
+  );
+
+  const selectedWeekdayKey = String(selectedParsed.getDay() === 0 ? 7 : selectedParsed.getDay());
+  const selectedWeekdayShort = t(`calendar.weekdayShort.${selectedWeekdayKey}`);
+  const selectedDayNumber = format(selectedParsed, 'd');
+  const todayDayNumber = format(new Date(), 'd');
+
+  const jumpToToday = () => {
+    const now = new Date();
+    setVisibleMonth(startOfMonth(now));
+    onSelectDate(format(now, 'yyyy-MM-dd'));
+  };
+
+  const handleDayPress = (day: Date, dateStr: string) => {
+    if (isLandscape) {
+      if (!isSameMonth(day, visibleMonth)) {
+        setVisibleMonth(startOfMonth(day));
+      }
+      onSelectDate(dateStr);
+      return;
+    }
+    if (onOpenDay) {
+      onOpenDay(dateStr);
+    } else {
+      onSelectDate(dateStr);
+    }
+  };
+
+  const resolveTreatment = (sch: ScheduleItem) => {
+    const tid = getScheduleTreatmentId(sch);
+    return tid ? treatments.find(tr => tr.id === tid) : undefined;
+  };
+
   return (
-    <View style={styles.root}>
-      <View style={styles.toolbar}>
+    <View
+      style={[
+        styles.root,
+        isLandscape && { paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
+    >
+      <View style={[styles.toolbar, isLandscape && styles.toolbarLandscape]}>
         <Pressable
           onPress={goPrevMonth}
-          style={styles.navBtn}
+          style={[styles.navBtn, isLandscape && styles.navBtnLandscape]}
           accessibilityRole="button"
           accessibilityLabel={t('calendar.prevMonth')}
         >
-          <MaterialIcons name="chevron-left" size={28} color={Theme.colors.textDark} />
+          <MaterialIcons name="chevron-left" size={isLandscape ? 24 : 28} color={Theme.colors.textDark} />
         </Pressable>
 
         <Pressable
-          style={styles.monthTitleBtn}
+          style={[styles.monthTitleBtn, isLandscape && styles.monthTitleBtnLandscape]}
           onPress={() => setMonthPickerOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('calendar.pickMonth')}
         >
-          <Text style={styles.monthTitle}>{monthTitle}</Text>
-          <MaterialIcons name="arrow-drop-down" size={28} color={Theme.colors.textDark} />
+          <Text style={[styles.monthTitle, isLandscape && styles.monthTitleLandscape]}>
+            {monthTitle}
+          </Text>
+          <MaterialIcons name="arrow-drop-down" size={isLandscape ? 24 : 28} color={Theme.colors.textDark} />
         </Pressable>
 
         <Pressable
           onPress={goNextMonth}
-          style={styles.navBtn}
+          style={[styles.navBtn, isLandscape && styles.navBtnLandscape]}
           accessibilityRole="button"
           accessibilityLabel={t('calendar.nextMonth')}
         >
-          <MaterialIcons name="chevron-right" size={28} color={Theme.colors.textDark} />
+          <MaterialIcons name="chevron-right" size={isLandscape ? 24 : 28} color={Theme.colors.textDark} />
         </Pressable>
-      </View>
 
-      <View style={styles.weekdayRow}>
-        {weekdayLabels(t).map(label => (
-          <View key={label} style={styles.weekdayCell}>
-            <Text style={styles.weekdayText}>{label}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View
-        style={styles.gridSwipeClip}
-        onLayout={e => {
-          const nextH = Math.round(e.nativeEvent.layout.height);
-          setGridViewportH(prev => (prev === nextH ? prev : nextH));
-        }}
-      >
-        <ScrollView
-          style={styles.gridScroll}
-          contentContainerStyle={needsScroll ? undefined : styles.gridScrollContentFit}
-          scrollEnabled={needsScroll}
-          nestedScrollEnabled
-          showsVerticalScrollIndicator={needsScroll}
-        >
-          <View
-            key={`grid-${format(visibleMonth, 'yyyy-MM')}-${gridLayoutEpoch}`}
-            style={[
-              styles.gridBody,
-              { minHeight: gridBodyMinHeight },
-              !needsScroll && gridViewportH > 0 ? { height: gridViewportH } : null,
-            ]}
-            {...monthSwipeHandlers}
+        {isLandscape ? (
+          <Pressable
+            onPress={jumpToToday}
+            style={styles.todayBadgeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('calendar.today')}
           >
-            {weeks.map(week => {
-              const weekKey = format(week[0], 'yyyy-MM-dd');
-              return (
+            <View style={styles.todayBadgeBox}>
+              <Text style={styles.todayBadgeText}>{todayDayNumber}</Text>
+            </View>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {isLandscape ? (
+        <View style={styles.landscapeSplit}>
+          <View style={styles.landscapeLeftPane} {...monthSwipeHandlers}>
+            <View style={styles.weekdayRowLandscape}>
+              {weekdayLabels(t).map((label, idx) => (
+                <View key={label} style={styles.weekdayCellLandscape}>
+                  <Text
+                    style={[
+                      styles.weekdayTextLandscape,
+                      idx === 6 && styles.weekdayTextSunday,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View
+              key={`grid-land-${format(visibleMonth, 'yyyy-MM')}-${gridLayoutEpoch}`}
+              style={styles.landscapeGridBody}
+            >
+              {weeks.map(week => {
+                const weekKey = format(week[0], 'yyyy-MM-dd');
+                return (
+                  <View key={weekKey} style={styles.landscapeWeekRow}>
+                    {week.map(day => {
+                      const dateStr = format(day, 'yyyy-MM-dd');
+                      const isSelected = isSameDay(day, selectedParsed);
+                      const isTodayDate = isToday(day);
+                      const inCurrentMonth = isSameMonth(day, visibleMonth);
+                      const isSunday = day.getDay() === 0;
+                      const chips = chipsByDate.get(dateStr) ?? [];
+                      const visibleBars = chips.slice(0, MAX_LANDSCAPE_BARS);
+
+                      return (
+                        <Pressable
+                          key={dateStr}
+                          accessibilityRole="button"
+                          onPress={() => handleDayPress(day, dateStr)}
+                          accessibilityLabel={t('calendar.dayA11y', {
+                            day: format(day, 'd'),
+                            status: format(day, 'EEEE'),
+                          })}
+                          accessibilityState={{ selected: isSelected }}
+                          style={[
+                            styles.landscapeDayCell,
+                            isSelected && styles.landscapeDayCellSelected,
+                          ]}
+                        >
+                          <View style={styles.landscapeDayNumWrap}>
+                            {isTodayDate ? (
+                              <View style={styles.landscapeTodayPill}>
+                                <Text style={styles.landscapeTodayPillText}>
+                                  {format(day, 'd')}
+                                </Text>
+                              </View>
+                            ) : (
+                              <Text
+                                style={[
+                                  styles.landscapeDayNumber,
+                                  isSunday && styles.landscapeDayNumberSunday,
+                                  !inCurrentMonth && styles.landscapeDayNumberOutside,
+                                  isSelected && styles.landscapeDayNumberSelected,
+                                ]}
+                              >
+                                {format(day, 'd')}
+                              </Text>
+                            )}
+                          </View>
+
+                          <View style={styles.landscapeBarsWrap}>
+                            {visibleBars.map(bar => (
+                              <View
+                                key={bar.id}
+                                style={[
+                                  styles.landscapeEventBar,
+                                  { backgroundColor: bar.color },
+                                  !inCurrentMonth && styles.landscapeEventBarOutside,
+                                ]}
+                              />
+                            ))}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.landscapeRightPane}>
+            <View style={styles.landscapeDayHeader}>
+              <View style={styles.landscapeDayTitleRow}>
+                <Text style={styles.landscapeSelectedDayNum}>{selectedDayNumber}</Text>
+                <Text style={styles.landscapeSelectedWeekday}>
+                  {selectedWeekdayShort}
+                </Text>
+              </View>
+
+              {onOpenDay ? (
+                <Pressable
+                  onPress={() => onOpenDay(selectedDate)}
+                  style={styles.landscapeOpenDayBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('calendar.openDayView')}
+                >
+                  <Text style={styles.landscapeOpenDayText}>
+                    {t('calendar.openDayView')}
+                  </Text>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={18}
+                    color={Theme.colors.primaryLimeDark}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
+
+            {selectedDayAlerts.length > 0 ? (
               <View
-                key={weekKey}
-                style={[
-                  styles.weekRow,
-                  { minHeight: weekRowHeight, height: needsScroll ? weekRowHeight : undefined },
-                  !needsScroll && styles.weekRowFit,
-                ]}
+                style={styles.landscapeAlertsWrap}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
               >
-                {week.map(day => {
-                  const dateStr = format(day, 'yyyy-MM-dd');
-                  const isSelected = isSameDay(day, selectedParsed);
-                  const isTodayDate = isToday(day);
-                  const chips = chipsByDate.get(dateStr) ?? [];
-                  const visibleChips = chips.slice(0, compactRows ? 1 : MAX_CHIPS);
-                  const extra = chips.length - visibleChips.length;
+                {selectedDayAlerts.map((alert, idx) => (
+                  <View
+                    key={`land-alert-${alert.inventoryItemName}-${idx}`}
+                    style={styles.landscapeAlertBanner}
+                  >
+                    <MaterialIcons
+                      name="warning-amber"
+                      size={16}
+                      color={Theme.colors.accentOrangeText}
+                      style={styles.landscapeAlertIcon}
+                    />
+                    <Text style={styles.landscapeAlertText}>
+                      {typeof alert.pillsLeft === 'number'
+                        ? t('caretaker.calendar.alertLowStockDetail', {
+                            name: alert.inventoryItemName,
+                            count: alert.pillsLeft,
+                          })
+                        : t('caretaker.calendar.alertDepletionWithName', {
+                            name: alert.inventoryItemName,
+                          })}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            <ScrollView
+              style={styles.landscapeAgendaScroll}
+              contentContainerStyle={styles.landscapeAgendaContent}
+              showsVerticalScrollIndicator
+            >
+              {selectedDaySchedules.length === 0 ? (
+                <Text style={styles.landscapeEmptyText}>{t('calendar.emptyDay')}</Text>
+              ) : (
+                selectedDaySchedules.map(sch => {
+                  const treatment = resolveTreatment(sch);
+                  const visual =
+                    treatment?.type && TREATMENT_VISUAL[treatment.type]
+                      ? TREATMENT_VISUAL[treatment.type]
+                      : null;
+                  const accent = visual?.accent ?? Theme.colors.primaryLimeDark;
+                  const icon = visual?.icon ?? ('event' as const);
+                  const label = labelForSchedule(sch);
+                  const isMed = treatment?.type === 'MEDICATION';
+                  const doseText =
+                    isMed && sch.dosage?.trim()
+                      ? `${sch.dosage.trim()} ${t('schedule.add.dosageUnit')}`
+                      : null;
 
                   return (
-                    <Pressable accessibilityRole="button"
-                      key={dateStr}
-                      style={[
-                        styles.dayCell,
-                        compactRows && styles.dayCellCompact,
-                        isSelected && styles.dayCellSelected,
+                    <Pressable
+                      key={sch.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${sch.time}, ${label}${doseText ? `, ${doseText}` : ''}`}
+                      onPress={() => {
+                        if (onEventPress) {
+                          onEventPress(sch, selectedDate);
+                        } else if (onOpenDay) {
+                          onOpenDay(selectedDate);
+                        }
+                      }}
+                      style={({ pressed }) => [
+                        styles.landscapeAgendaCard,
+                        pressed && styles.landscapeAgendaCardPressed,
                       ]}
-                      onPress={() => onSelectDate(dateStr)}
-                      accessibilityLabel={t('calendar.dayA11y', { day: format(day, 'd'), status: format(day, 'EEEE') })}
-                      accessibilityState={{ selected: isSelected }}
                     >
-                      <View style={styles.dayNumberWrap}>
-                        {isTodayDate ? (
-                          <View style={[styles.todayPill, compactRows && styles.todayPillCompact]}>
-                            <Text style={styles.todayPillText}>{format(day, 'd')}</Text>
-                          </View>
-                        ) : (
-                          <Text style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>
-                            {format(day, 'd')}
+                      <View style={[styles.landscapeAgendaStripe, { backgroundColor: accent }]} />
+                      <Text style={styles.landscapeAgendaTime}>{sch.time}</Text>
+                      <MaterialIcons name={icon} size={20} color={accent} />
+                      <View style={styles.landscapeAgendaBody}>
+                        <Text style={styles.landscapeAgendaName} numberOfLines={1}>
+                          {label}
+                        </Text>
+                        {doseText ? (
+                          <Text style={styles.landscapeAgendaDose} numberOfLines={1}>
+                            {doseText}
                           </Text>
-                        )}
-                      </View>
-
-                      <View style={styles.chipColumn}>
-                        {visibleChips.map(chip => (
-                          <View
-                            key={chip.id}
-                            style={[styles.eventChip, { backgroundColor: chip.color }]}
-                          >
-                            <Text
-                              style={[styles.eventChipText, { color: chip.textColor }]}
-                              numberOfLines={1}
-                              ellipsizeMode="tail"
-                            >
-                              {chip.label}
-                            </Text>
-                          </View>
-                        ))}
-                        {extra > 0 && (
-                          <Text style={styles.moreEvents} numberOfLines={1}>
-                            {t('calendar.moreEvents', { count: extra })}
-                          </Text>
-                        )}
+                        ) : null}
                       </View>
                     </Pressable>
                   );
+                })
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.weekdayRow}>
+            {weekdayLabels(t).map(label => (
+              <View key={label} style={styles.weekdayCell}>
+                <Text style={styles.weekdayText}>{label}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View
+            style={styles.gridSwipeClip}
+            onLayout={e => {
+              const nextH = Math.round(e.nativeEvent.layout.height);
+              setGridViewportH(prev => (prev === nextH ? prev : nextH));
+            }}
+          >
+            <ScrollView
+              style={styles.gridScroll}
+              contentContainerStyle={needsScroll ? undefined : styles.gridScrollContentFit}
+              scrollEnabled={needsScroll}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={needsScroll}
+            >
+              <View
+                key={`grid-${format(visibleMonth, 'yyyy-MM')}-${gridLayoutEpoch}`}
+                style={[
+                  styles.gridBody,
+                  { minHeight: gridBodyMinHeight },
+                  !needsScroll && gridViewportH > 0 ? { height: gridViewportH } : null,
+                ]}
+                {...monthSwipeHandlers}
+              >
+                {weeks.map(week => {
+                  const weekKey = format(week[0], 'yyyy-MM-dd');
+                  return (
+                  <View
+                    key={weekKey}
+                    style={[
+                      styles.weekRow,
+                      { minHeight: weekRowHeight, height: needsScroll ? weekRowHeight : undefined },
+                      !needsScroll && styles.weekRowFit,
+                    ]}
+                  >
+                    {week.map(day => {
+                      const dateStr = format(day, 'yyyy-MM-dd');
+                      const isSelected = isSameDay(day, selectedParsed);
+                      const isTodayDate = isToday(day);
+                      const chips = chipsByDate.get(dateStr) ?? [];
+                      const visibleChips = chips.slice(0, compactRows ? 1 : MAX_CHIPS);
+                      const extra = chips.length - visibleChips.length;
+
+                      return (
+                        <Pressable accessibilityRole="button"
+                          key={dateStr}
+                          style={[
+                            styles.dayCell,
+                            compactRows && styles.dayCellCompact,
+                            isSelected && styles.dayCellSelected,
+                          ]}
+                          onPress={() => handleDayPress(day, dateStr)}
+                          accessibilityLabel={t('calendar.dayA11y', { day: format(day, 'd'), status: format(day, 'EEEE') })}
+                          accessibilityState={{ selected: isSelected }}
+                        >
+                          <View style={styles.dayNumberWrap}>
+                            {isTodayDate ? (
+                              <View style={[styles.todayPill, compactRows && styles.todayPillCompact]}>
+                                <Text style={styles.todayPillText}>{format(day, 'd')}</Text>
+                              </View>
+                            ) : (
+                              <Text style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>
+                                {format(day, 'd')}
+                              </Text>
+                            )}
+                          </View>
+
+                          <View style={styles.chipColumn}>
+                            {visibleChips.map(chip => (
+                              <View
+                                key={chip.id}
+                                style={[styles.eventChip, { backgroundColor: chip.color }]}
+                              >
+                                <Text
+                                  style={[styles.eventChipText, { color: chip.textColor }]}
+                                  numberOfLines={1}
+                                  ellipsizeMode="tail"
+                                >
+                                  {chip.label}
+                                </Text>
+                              </View>
+                            ))}
+                            {extra > 0 && (
+                              <Text style={styles.moreEvents} numberOfLines={1}>
+                                {t('calendar.moreEvents', { count: extra })}
+                              </Text>
+                            )}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  );
                 })}
               </View>
-              );
-            })}
+            </ScrollView>
           </View>
-        </ScrollView>
-      </View>
+        </>
+      )}
 
       <Modal visible={monthPickerOpen} transparent animationType="slide" onRequestClose={closeMonthPicker}>
         <Pressable accessibilityRole="button" style={styles.pickerBackdrop} onPress={closeMonthPicker}>
@@ -676,5 +969,273 @@ const styles = StyleSheet.create({
   },
   pickerScroll: {
     maxHeight: 320,
+  },
+  toolbarLandscape: {
+    paddingVertical: 2,
+    paddingHorizontal: Theme.spacing.s,
+  },
+  navBtnLandscape: {
+    padding: 4,
+    minWidth: 44,
+    minHeight: 44,
+  },
+  monthTitleBtnLandscape: {
+    minHeight: 44,
+  },
+  monthTitleLandscape: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  todayBadgeBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  todayBadgeBox: {
+    minWidth: 28,
+    height: 26,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: Theme.colors.textDark,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    backgroundColor: Theme.colors.surfaceWhite,
+  },
+  todayBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Theme.colors.textDark,
+  },
+  landscapeSplit: {
+    flex: 1,
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
+  landscapeLeftPane: {
+    flex: 1.05,
+    paddingHorizontal: Theme.spacing.xs,
+    paddingBottom: Theme.spacing.xs,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: Theme.colors.border,
+  },
+  weekdayRowLandscape: {
+    flexDirection: 'row',
+    paddingBottom: 2,
+  },
+  weekdayCellLandscape: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 2,
+  },
+  weekdayTextLandscape: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Theme.colors.textLight,
+    textTransform: 'uppercase',
+  },
+  weekdayTextSunday: {
+    color: Theme.colors.accentOrangeText,
+  },
+  landscapeGridBody: {
+    flex: 1,
+    gap: 2,
+  },
+  landscapeWeekRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 2,
+  },
+  landscapeDayCell: {
+    flex: 1,
+    borderRadius: 8,
+    paddingTop: 2,
+    paddingBottom: 2,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    overflow: 'hidden',
+  },
+  landscapeDayCellSelected: {
+    borderColor: Theme.colors.primaryLimeDark,
+    backgroundColor: 'rgba(200, 224, 240, 0.35)',
+  },
+  landscapeDayNumWrap: {
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  landscapeDayNumber: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Theme.colors.textDark,
+    lineHeight: 16,
+  },
+  landscapeDayNumberSunday: {
+    color: Theme.colors.accentOrangeText,
+  },
+  landscapeDayNumberOutside: {
+    opacity: 0.4,
+  },
+  landscapeDayNumberSelected: {
+    fontWeight: '800',
+    color: Theme.colors.primaryLimeDark,
+  },
+  landscapeTodayPill: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 6,
+    backgroundColor: Theme.colors.primaryLimeDark,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  landscapeTodayPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Theme.colors.surfaceWhite,
+    lineHeight: 14,
+  },
+  landscapeBarsWrap: {
+    width: '88%',
+    marginTop: 2,
+    gap: 2,
+    alignItems: 'stretch',
+  },
+  landscapeEventBar: {
+    height: 4,
+    borderRadius: 2,
+  },
+  landscapeEventBarOutside: {
+    opacity: 0.4,
+  },
+  landscapeRightPane: {
+    flex: 0.95,
+    paddingHorizontal: Theme.spacing.m,
+    paddingTop: 2,
+    overflow: 'hidden',
+  },
+  landscapeDayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: Theme.spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Theme.colors.border,
+  },
+  landscapeDayTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Theme.spacing.xs,
+  },
+  landscapeSelectedDayNum: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: Theme.colors.textDark,
+  },
+  landscapeSelectedWeekday: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Theme.colors.textLight,
+    textTransform: 'uppercase',
+  },
+  landscapeOpenDayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 40,
+    paddingHorizontal: 10,
+    borderRadius: Theme.borderRadius.round,
+    backgroundColor: Theme.colors.surfaceWhite,
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+    gap: 2,
+  },
+  landscapeOpenDayText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Theme.colors.primaryLimeDark,
+  },
+  landscapeAlertsWrap: {
+    paddingVertical: Theme.spacing.xs,
+    gap: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Theme.colors.border,
+  },
+  landscapeAlertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFF7E8',
+    borderRadius: Theme.borderRadius.small,
+    borderWidth: 1,
+    borderColor: Theme.colors.accentOrange,
+    borderLeftWidth: 4,
+    borderLeftColor: Theme.colors.accentOrangeText,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  landscapeAlertIcon: {
+    flexShrink: 0,
+  },
+  landscapeAlertText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: Theme.colors.accentOrangeText,
+    lineHeight: 16,
+  },
+  landscapeAgendaScroll: {
+    flex: 1,
+  },
+  landscapeAgendaContent: {
+    paddingTop: Theme.spacing.s,
+    paddingBottom: 84,
+    gap: Theme.spacing.xs,
+  },
+  landscapeEmptyText: {
+    fontSize: Theme.typography.caption,
+    color: Theme.colors.textLight,
+    marginTop: Theme.spacing.s,
+  },
+  landscapeAgendaCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    backgroundColor: Theme.colors.surfaceWhite,
+    borderRadius: Theme.borderRadius.medium,
+    borderWidth: 1,
+    borderColor: Theme.colors.border,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    gap: 8,
+  },
+  landscapeAgendaCardPressed: {
+    opacity: 0.85,
+  },
+  landscapeAgendaStripe: {
+    width: 4,
+    alignSelf: 'stretch',
+    borderRadius: 2,
+  },
+  landscapeAgendaTime: {
+    fontSize: Theme.typography.caption,
+    fontWeight: '800',
+    color: Theme.colors.textDark,
+    minWidth: 44,
+  },
+  landscapeAgendaBody: {
+    flex: 1,
+  },
+  landscapeAgendaName: {
+    fontSize: Theme.typography.caption,
+    fontWeight: '700',
+    color: Theme.colors.textDark,
+  },
+  landscapeAgendaDose: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Theme.colors.textLight,
   },
 });

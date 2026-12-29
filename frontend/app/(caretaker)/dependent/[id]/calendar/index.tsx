@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet, Pressable, Alert } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../../../../../constants/theme';
 import { format } from 'date-fns';
 import { router, useGlobalSearchParams, useLocalSearchParams, useFocusEffect, useSegments } from 'expo-router';
@@ -8,14 +9,17 @@ import { useMeds } from '../../../../../context/MedsContext';
 import { pickDependentUserId } from '../../../../../utils/resolveMedsTargetUserId';
 import { openAddMedForDependent } from '../../../../../utils/caretakerNavigation';
 import { useFabBottomOffset } from '../../../../../utils/useFabBottomOffset';
+import { isScheduleItemInPast } from '../../../../../utils/scheduleDateHelpers';
 import type { ScheduleItem } from '../../../../../context/MedsContext';
 import { getScheduleTreatmentId } from '../../../../../context/MedsContext';
 import { useTranslation } from 'react-i18next';
 import { AndroidStyleMonthCalendar } from '../../../../../components/caretaker/AndroidStyleMonthCalendar';
+import { ScheduleEventSheet } from '../../../../../components/caretaker/ScheduleEventSheet';
 import { useDependentTabTopInset } from '../../../../../utils/useDependentTabTopInset';
 
 export default function DependentCalendarMonthScreen() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const localParams = useLocalSearchParams<{ id?: string }>();
   const globalParams = useGlobalSearchParams<{ id?: string }>();
   const segments = useSegments();
@@ -23,6 +27,7 @@ export default function DependentCalendarMonthScreen() {
   const topInset = useDependentTabTopInset();
 
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleItem | null>(null);
   const { calendarDepletionAlerts, schedules, treatments, refetchFromServer, targetUserId } = useMeds();
 
   const dependentId = useMemo(
@@ -52,6 +57,11 @@ export default function DependentCalendarMonthScreen() {
     [treatments, t],
   );
 
+  const selectedLabel = useMemo(
+    () => (selectedSchedule ? labelForSchedule(selectedSchedule) : ''),
+    [selectedSchedule, labelForSchedule],
+  );
+
   const openDay = useCallback(
     (dateStr: string) => {
       if (!dependentId) return;
@@ -61,12 +71,19 @@ export default function DependentCalendarMonthScreen() {
     [dependentId],
   );
 
+  const handleEventPress = useCallback((sch: ScheduleItem, dateStr: string) => {
+    if (isScheduleItemInPast(dateStr, sch.time)) return;
+    setSelectedSchedule(sch);
+  }, []);
+
   return (
     <View style={styles.container}>
       <View style={[styles.calendarWrap, { paddingTop: topInset, paddingBottom: 8 }]}>
         <AndroidStyleMonthCalendar
           selectedDate={selectedDate}
-          onSelectDate={openDay}
+          onSelectDate={setSelectedDate}
+          onOpenDay={openDay}
+          onEventPress={handleEventPress}
           schedules={schedules}
           treatments={treatments}
           depletionAlerts={calendarDepletionAlerts}
@@ -74,8 +91,19 @@ export default function DependentCalendarMonthScreen() {
         />
       </View>
 
+      <ScheduleEventSheet
+        schedule={selectedSchedule}
+        label={selectedLabel}
+        visible={selectedSchedule != null}
+        onClose={() => setSelectedSchedule(null)}
+      />
+
       <Pressable
-        style={[styles.fab, styles.fabInner, { bottom: fabBottomOffset }]}
+        style={[
+          styles.fab,
+          styles.fabInner,
+          { bottom: fabBottomOffset, right: Math.max(Theme.spacing.l, insets.right + Theme.spacing.m) },
+        ]}
         onPress={() => {
           if (!dependentId) {
             Alert.alert(t('common.error'), t('errors.invalidDependentProfile'));
