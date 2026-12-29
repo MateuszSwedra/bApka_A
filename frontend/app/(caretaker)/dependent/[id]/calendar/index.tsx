@@ -23,7 +23,7 @@ export default function DependentCalendarMonthScreen() {
   const topInset = useDependentTabTopInset();
 
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const { depletionAlerts, schedules, treatments, refetchFromServer, targetUserId } = useMeds();
+  const { calendarDepletionAlerts, schedules, treatments, refetchFromServer, targetUserId } = useMeds();
 
   const dependentId = useMemo(
     () =>
@@ -63,13 +63,13 @@ export default function DependentCalendarMonthScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.calendarWrap, { paddingTop: topInset }]}>
+      <View style={[styles.calendarWrap, { paddingTop: topInset, paddingBottom: 8 }]}>
         <AndroidStyleMonthCalendar
           selectedDate={selectedDate}
           onSelectDate={openDay}
           schedules={schedules}
           treatments={treatments}
-          depletionAlerts={depletionAlerts}
+          depletionAlerts={calendarDepletionAlerts}
           labelForSchedule={labelForSchedule}
         />
       </View>

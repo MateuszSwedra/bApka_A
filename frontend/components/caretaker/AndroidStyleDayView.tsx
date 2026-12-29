@@ -259,6 +259,35 @@ export function AndroidStyleDayView({
         <View style={styles.dayHeaderLine} />
       </View>
 
+      {dayAlerts.length > 0 ? (
+        <View
+          style={styles.pinnedAlertsWrap}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          {dayAlerts.map((alert, i) => (
+            <View key={`alert-${alert.inventoryItemName}-${i}`} style={styles.pinnedAlertBanner}>
+              <MaterialIcons
+                name="warning-amber"
+                size={18}
+                color={Theme.colors.accentOrangeText}
+                style={styles.pinnedAlertIcon}
+              />
+              <Text style={styles.pinnedAlertText}>
+                {typeof alert.pillsLeft === 'number'
+                  ? t('caretaker.calendar.alertLowStockDetail', {
+                      name: alert.inventoryItemName,
+                      count: alert.pillsLeft,
+                    })
+                  : t('caretaker.calendar.alertDepletionWithName', {
+                      name: alert.inventoryItemName,
+                    })}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -266,27 +295,6 @@ export function AndroidStyleDayView({
         showsVerticalScrollIndicator
       >
         <View ref={timelineContentRef} collapsable={false}>
-          {dayAlerts.length > 0 ? (
-            <View style={styles.allDayRow}>
-              <View style={styles.timeGutter}>
-                <Text style={styles.allDayLabel}>{t('calendar.allDay')}</Text>
-              </View>
-              <View style={styles.allDayEvents}>
-                {dayAlerts.map((alert, i) => (
-                  <View key={`alert-${i}`} style={[styles.allDayChip, styles.allDayChipAlert]}>
-                    <Text style={styles.allDayChipText} numberOfLines={1} ellipsizeMode="tail">
-                      {typeof alert.pillsLeft === 'number'
-                        ? `${alert.inventoryItemName} · ${alert.pillsLeft}`
-                        : t('caretaker.calendar.alertDepletionWithName', {
-                            name: alert.inventoryItemName,
-                          })}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-
           <View
             style={[styles.timeline, { height: timelineHeight }]}
             onLayout={onTimelineLayout}
@@ -447,42 +455,36 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
-  allDayRow: {
-    flexDirection: 'row',
-    minHeight: 48,
+  pinnedAlertsWrap: {
+    backgroundColor: Theme.colors.calendarCanvas,
+    paddingHorizontal: Theme.spacing.s,
+    paddingVertical: Theme.spacing.xs,
+    gap: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Theme.colors.border,
-    backgroundColor: Theme.colors.calendarCell,
   },
-  timeGutter: {
-    width: TIME_GUTTER,
-    justifyContent: 'center',
-    paddingLeft: Theme.spacing.s,
+  pinnedAlertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Theme.spacing.s,
+    backgroundColor: '#FFF7E8',
+    borderRadius: Theme.borderRadius.small,
+    borderWidth: 1,
+    borderColor: Theme.colors.accentOrange,
+    borderLeftWidth: 4,
+    borderLeftColor: Theme.colors.accentOrangeText,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
-  allDayLabel: {
-    fontSize: 12,
-    color: Theme.colors.textLight,
-    fontWeight: '600',
+  pinnedAlertIcon: {
+    flexShrink: 0,
   },
-  allDayEvents: {
+  pinnedAlertText: {
     flex: 1,
-    paddingVertical: 6,
-    paddingRight: Theme.spacing.s,
-    gap: 4,
-  },
-  allDayChip: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    backgroundColor: Theme.colors.primaryLimeDark,
-  },
-  allDayChipAlert: {
-    backgroundColor: Theme.colors.accentOrange,
-  },
-  allDayChipText: {
-    fontSize: Theme.typography.small,
-    fontWeight: '600',
-    color: Theme.colors.surfaceWhite,
+    fontSize: Theme.typography.caption,
+    fontWeight: '700',
+    color: Theme.colors.accentOrangeText,
+    lineHeight: 19,
   },
   timeline: {
     position: 'relative',

@@ -516,7 +516,9 @@
       "buyPack": "Buy a new pack: {{name}}"
     },
     "calendar": {
-      "alertDepletionWithName": "Running low: {{name}}"
+      "alertDepletionWithName": "Running low: {{name}}",
+      "alertLowStock": "Running low",
+      "alertLowStockDetail": "Medication running low: {{name}} — {{count}} pcs. left in cabinet"
     }
   },
   "dependent": {

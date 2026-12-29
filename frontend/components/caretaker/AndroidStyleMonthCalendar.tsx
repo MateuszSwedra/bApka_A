@@ -55,6 +55,7 @@ const WEEK_STARTS_ON = 1 as const;
 const CELL_GAP = 3;
 const CELL_RADIUS = 8;
 const WEEK_ROW_HEIGHT = 80;
+const MIN_WEEK_ROW_HEIGHT = 36;
 
 function weekdayLabels(t: (key: string) => string): string[] {
   return ['1', '2', '3', '4', '5', '6', '7'].map(k => t(`calendar.weekdayShort.${k}`));
@@ -76,6 +77,7 @@ export function AndroidStyleMonthCalendar({
   const [pickerYear, setPickerYear] = useState(() => visibleMonth.getFullYear());
   const [yearPickerOpen, setYearPickerOpen] = useState(false);
   const [gridLayoutEpoch, setGridLayoutEpoch] = useState(0);
+  const [gridViewportH, setGridViewportH] = useState(0);
 
   // Po powrocie z widoku dnia RN czasem nie przelicza flex — wymuś odświeżenie siatki.
   useFocusEffect(
@@ -120,14 +122,13 @@ export function AndroidStyleMonthCalendar({
       map.set(dateStr, list);
     };
 
+    const alertDatesSeen = new Set<string>();
     depletionAlerts.forEach(alert => {
-      const countLabel =
-        typeof alert.pillsLeft === 'number' ? String(alert.pillsLeft) : undefined;
+      if (alertDatesSeen.has(alert.date)) return;
+      alertDatesSeen.add(alert.date);
       push(alert.date, {
-        id: `alert-${alert.date}-${alert.inventoryItemName}`,
-        label: countLabel ?? t('caretaker.calendar.alertDepletionWithName', {
-          name: alert.inventoryItemName,
-        }),
+        id: `alert-${alert.date}`,
+        label: t('caretaker.calendar.alertLowStock'),
         color: Theme.colors.accentOrangeText,
         textColor: Theme.colors.surfaceWhite,
         kind: 'alert',
@@ -164,7 +165,17 @@ export function AndroidStyleMonthCalendar({
 
   const selectedParsed = parseISO(selectedDate);
   const rowCount = weeks.length;
-  const gridBodyMinHeight = Math.max(320, rowCount * WEEK_ROW_HEIGHT + (rowCount - 1) * CELL_GAP);
+  const gridGaps = CELL_GAP * (rowCount + 1);
+  const fittedRowHeight =
+    gridViewportH > 0 ? Math.floor((gridViewportH - gridGaps) / Math.max(rowCount, 1)) : WEEK_ROW_HEIGHT;
+  const needsScroll = gridViewportH > 0 && fittedRowHeight < MIN_WEEK_ROW_HEIGHT;
+  const weekRowHeight = needsScroll
+    ? WEEK_ROW_HEIGHT
+    : Math.max(MIN_WEEK_ROW_HEIGHT, fittedRowHeight || WEEK_ROW_HEIGHT);
+  const compactRows = weekRowHeight < 68;
+  const gridBodyMinHeight = needsScroll
+    ? rowCount * WEEK_ROW_HEIGHT + gridGaps
+    : gridViewportH || rowCount * WEEK_ROW_HEIGHT + gridGaps;
 
   const goPrevMonth = () => setVisibleMonth(m => addMonths(m, -1));
   const goNextMonth = () => setVisibleMonth(m => addMonths(m, 1));
@@ -245,72 +256,101 @@ export function AndroidStyleMonthCalendar({
         ))}
       </View>
 
-      <View style={styles.gridSwipeClip}>
-        <View
-          key={`grid-${format(visibleMonth, 'yyyy-MM')}-${gridLayoutEpoch}`}
-          style={[styles.gridBody, { minHeight: gridBodyMinHeight }]}
-          {...monthSwipeHandlers}
+      <View
+        style={styles.gridSwipeClip}
+        onLayout={e => {
+          const nextH = Math.round(e.nativeEvent.layout.height);
+          setGridViewportH(prev => (prev === nextH ? prev : nextH));
+        }}
+      >
+        <ScrollView
+          style={styles.gridScroll}
+          contentContainerStyle={needsScroll ? undefined : styles.gridScrollContentFit}
+          scrollEnabled={needsScroll}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator={needsScroll}
         >
-          {weeks.map(week => {
-            const weekKey = format(week[0], 'yyyy-MM-dd');
-            return (
-            <View key={weekKey} style={styles.weekRow}>
-              {week.map(day => {
-                const dateStr = format(day, 'yyyy-MM-dd');
-                const isSelected = isSameDay(day, selectedParsed);
-                const isTodayDate = isToday(day);
-                const chips = chipsByDate.get(dateStr) ?? [];
-                const visibleChips = chips.slice(0, MAX_CHIPS);
-                const extra = chips.length - visibleChips.length;
+          <View
+            key={`grid-${format(visibleMonth, 'yyyy-MM')}-${gridLayoutEpoch}`}
+            style={[
+              styles.gridBody,
+              { minHeight: gridBodyMinHeight },
+              !needsScroll && gridViewportH > 0 ? { height: gridViewportH } : null,
+            ]}
+            {...monthSwipeHandlers}
+          >
+            {weeks.map(week => {
+              const weekKey = format(week[0], 'yyyy-MM-dd');
+              return (
+              <View
+                key={weekKey}
+                style={[
+                  styles.weekRow,
+                  { minHeight: weekRowHeight, height: needsScroll ? weekRowHeight : undefined },
+                  !needsScroll && styles.weekRowFit,
+                ]}
+              >
+                {week.map(day => {
+                  const dateStr = format(day, 'yyyy-MM-dd');
+                  const isSelected = isSameDay(day, selectedParsed);
+                  const isTodayDate = isToday(day);
+                  const chips = chipsByDate.get(dateStr) ?? [];
+                  const visibleChips = chips.slice(0, compactRows ? 1 : MAX_CHIPS);
+                  const extra = chips.length - visibleChips.length;
 
-                return (
-                  <Pressable accessibilityRole="button"
-                    key={dateStr}
-                    style={[styles.dayCell, isSelected && styles.dayCellSelected]}
-                    onPress={() => onSelectDate(dateStr)}
-                    accessibilityLabel={t('calendar.dayA11y', { day: format(day, 'd'), status: format(day, 'EEEE') })}
-                    accessibilityState={{ selected: isSelected }}
-                  >
-                    <View style={styles.dayNumberWrap}>
-                      {isTodayDate ? (
-                        <View style={styles.todayPill}>
-                          <Text style={styles.todayPillText}>{format(day, 'd')}</Text>
-                        </View>
-                      ) : (
-                        <Text style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>
-                          {format(day, 'd')}
-                        </Text>
-                      )}
-                    </View>
-
-                    <View style={styles.chipColumn}>
-                      {visibleChips.map(chip => (
-                        <View
-                          key={chip.id}
-                          style={[styles.eventChip, { backgroundColor: chip.color }]}
-                        >
-                          <Text
-                            style={[styles.eventChipText, { color: chip.textColor }]}
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                          >
-                            {chip.label}
+                  return (
+                    <Pressable accessibilityRole="button"
+                      key={dateStr}
+                      style={[
+                        styles.dayCell,
+                        compactRows && styles.dayCellCompact,
+                        isSelected && styles.dayCellSelected,
+                      ]}
+                      onPress={() => onSelectDate(dateStr)}
+                      accessibilityLabel={t('calendar.dayA11y', { day: format(day, 'd'), status: format(day, 'EEEE') })}
+                      accessibilityState={{ selected: isSelected }}
+                    >
+                      <View style={styles.dayNumberWrap}>
+                        {isTodayDate ? (
+                          <View style={[styles.todayPill, compactRows && styles.todayPillCompact]}>
+                            <Text style={styles.todayPillText}>{format(day, 'd')}</Text>
+                          </View>
+                        ) : (
+                          <Text style={[styles.dayNumber, isSelected && styles.dayNumberSelected]}>
+                            {format(day, 'd')}
                           </Text>
-                        </View>
-                      ))}
-                      {extra > 0 && (
-                        <Text style={styles.moreEvents} numberOfLines={1}>
-                          {t('calendar.moreEvents', { count: extra })}
-                        </Text>
-                      )}
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-            );
-          })}
-        </View>
+                        )}
+                      </View>
+
+                      <View style={styles.chipColumn}>
+                        {visibleChips.map(chip => (
+                          <View
+                            key={chip.id}
+                            style={[styles.eventChip, { backgroundColor: chip.color }]}
+                          >
+                            <Text
+                              style={[styles.eventChipText, { color: chip.textColor }]}
+                              numberOfLines={1}
+                              ellipsizeMode="tail"
+                            >
+                              {chip.label}
+                            </Text>
+                          </View>
+                        ))}
+                        {extra > 0 && (
+                          <Text style={styles.moreEvents} numberOfLines={1}>
+                            {t('calendar.moreEvents', { count: extra })}
+                          </Text>
+                        )}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              );
+            })}
+          </View>
+        </ScrollView>
       </View>
 
       <Modal visible={monthPickerOpen} transparent animationType="slide" onRequestClose={closeMonthPicker}>
@@ -437,7 +477,7 @@ const styles = StyleSheet.create({
   },
   weekdayCell: {
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 4,
     alignItems: 'center',
   },
   weekdayText: {
@@ -451,18 +491,27 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: Theme.colors.calendarCanvas,
   },
-  gridBody: {
+  gridScroll: {
     flex: 1,
+  },
+  gridScrollContentFit: {
+    flexGrow: 1,
+  },
+  gridBody: {
+    flexGrow: 1,
     backgroundColor: Theme.colors.calendarCanvas,
     paddingHorizontal: CELL_GAP,
+    paddingTop: CELL_GAP,
     paddingBottom: CELL_GAP,
   },
   weekRow: {
-    flex: 1,
     flexDirection: 'row',
     gap: CELL_GAP,
     marginBottom: CELL_GAP,
-    minHeight: WEEK_ROW_HEIGHT,
+    minHeight: MIN_WEEK_ROW_HEIGHT,
+  },
+  weekRowFit: {
+    flex: 1,
   },
   dayCell: {
     flex: 1,
@@ -470,9 +519,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
     paddingTop: 4,
     paddingBottom: 3,
-    minHeight: 72,
+    minHeight: 36,
     backgroundColor: Theme.colors.calendarCell,
     overflow: 'hidden',
+  },
+  dayCellCompact: {
+    paddingTop: 2,
+    paddingBottom: 2,
   },
   dayCellSelected: {
     borderWidth: 2,
@@ -506,6 +559,11 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.primaryLimeDark,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  todayPillCompact: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
   },
   todayPillText: {
     fontSize: Theme.typography.caption,

@@ -518,7 +518,9 @@
       "buyPack": "Kup nową paczkę: {{name}}"
     },
     "calendar": {
-      "alertDepletionWithName": "Kończy się lek: {{name}}"
+      "alertDepletionWithName": "Kończy się lek: {{name}}",
+      "alertLowStock": "Kończy się lek",
+      "alertLowStockDetail": "Kończy się lek: {{name}} — w apteczce zostało {{count}} szt."
     }
   },
   "dependent": {

@@ -57,6 +57,7 @@ export default function DependentInsightsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [doseStats, setDoseStats] = useState<DoseStatsResponse | null>(null);
   const [moodHistory, setMoodHistory] = useState<MoodHistoryResponse | null>(null);
+  const [moodEnabled, setMoodEnabled] = useState(true);
   const [vitalsEntryEnabled, setVitalsEntryEnabled] = useState(false);
 
   const computeRange = useCallback(
@@ -96,15 +97,18 @@ export default function DependentInsightsScreen() {
 
         setDoseStats(statsResult.status === 'fulfilled' ? statsResult.value : null);
         setMoodHistory(moodResult.status === 'fulfilled' ? moodResult.value : null);
+        let nextMoodEnabled = true;
         if (depsResult.status === 'fulfilled' && Array.isArray(depsResult.value)) {
           const dep = depsResult.value.find((d: { id?: string }) => d.id === dependentId);
           setVitalsEntryEnabled(dep?.vitalsEntryEnabled ?? false);
+          nextMoodEnabled = dep?.moodEnabled ?? true;
+          setMoodEnabled(nextMoodEnabled);
         }
 
         // Jeśli nie udało się pobrać niczego - pokaż błąd; jeśli tylko część, pokazujemy to co mamy.
         if (
           (statsResult.status === 'rejected' || !statsResult.value) &&
-          moodResult.status === 'rejected'
+          (!nextMoodEnabled || moodResult.status === 'rejected')
         ) {
           setError(t('caretaker.insights.errorGeneric'));
         }
@@ -249,12 +253,14 @@ export default function DependentInsightsScreen() {
               toIso={rangeBounds.toIso}
             />
 
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>{t('caretaker.insights.sectionMood')}</Text>
+            {moodEnabled ? (
+              <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardTitle}>{t('caretaker.insights.sectionMood')}</Text>
+                </View>
+                {renderMoodChart()}
               </View>
-              {renderMoodChart()}
-            </View>
+            ) : null}
 
             <VitalsInsightsCharts
               userId={dependentId}

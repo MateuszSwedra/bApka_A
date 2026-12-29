@@ -6,7 +6,9 @@ import {
   Pressable,
   Platform,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../../constants/theme';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -58,7 +60,10 @@ const DEFAULT_TILE_COLORS = {
 
 export default function DependentDashboard() {
   const { t } = useTranslation();
-  const bottomPadding = useScreenBottomPadding(Theme.spacing.s);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+  const bottomPadding = useScreenBottomPadding(landscape ? Theme.spacing.xs : Theme.spacing.s);
   const { logout } = useAuth();
   const { colors, colorBlindFriendly, highContrast, reload } = useDependentDisplay();
   const selfUserId = useSelfUserId();
@@ -148,25 +153,6 @@ export default function DependentDashboard() {
         : { kind: 'disabled' as const },
     [moodEnabled, moodCheckTimes, completedMoodSlots, now],
   );
-
-  const lowStockMeds = useMemo(
-    () =>
-      treatments.filter(
-        t =>
-          t.type === 'MEDICATION' &&
-          (t.currentPills ?? t.totalPills ?? 999) <= 10,
-      ),
-    [treatments],
-  );
-
-  const lowMedWarning = useMemo(() => {
-    if (lowStockMeds.length > 0) {
-      return t('dependent.home.lowMedToday', {
-        names: lowStockMeds.map(a => a.name).join(', '),
-      });
-    }
-    return null;
-  }, [lowStockMeds, t]);
 
   const handleLogout = async () => {
     await logout();
@@ -336,9 +322,23 @@ export default function DependentDashboard() {
         ].join('\n')
       : '';
 
+  const tileIconSize = landscape ? 36 : 48;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.surfaceGrey }]}>
-      <View style={[styles.header, { backgroundColor: colors.surfaceWhite, borderBottomColor: colors.border }]}>
+      <View
+        style={[
+          styles.header,
+          landscape && styles.headerLandscape,
+          {
+            backgroundColor: colors.surfaceWhite,
+            borderBottomColor: colors.border,
+            paddingTop: Math.max(insets.top, landscape ? Theme.spacing.s : Theme.spacing.l),
+            paddingLeft: Math.max(insets.left, Theme.spacing.l),
+            paddingRight: Math.max(insets.right, Theme.spacing.l),
+          },
+        ]}
+      >
         <Pressable
           onPress={() => router.push('/(dependent)/account' as never)}
           style={[styles.iconBtn, { backgroundColor: colors.surfaceWhite, borderWidth: 1, borderColor: colors.border }]}
@@ -348,32 +348,12 @@ export default function DependentDashboard() {
           <MaterialIcons name="info-outline" size={28} color={colors.primaryLimeDark} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text accessibilityRole="header" style={[styles.seniorName, { color: colors.textDark }]}>{seniorName}</Text>
-          {lowStockMeds.length > 0 ? (
-            <View style={[styles.lowMedBox, { borderColor: colors.accentOrange }]}>
-              <View style={styles.lowMedTopRow}>
-                <MaterialIcons name="warning-amber" size={18} color={colors.accentOrangeText} />
-                <Text style={[styles.lowMedWarning, { color: colors.accentOrangeText }]} numberOfLines={2}>
-                  {lowMedWarning}
-                </Text>
-              </View>
-              <View style={styles.stockMarginRow}>
-                {lowStockMeds.map(med => (
-                  <View
-                    key={med.id}
-                    style={[styles.stockMarginBadge, { borderColor: colors.accentOrange }]}
-                  >
-                    <Text style={[styles.stockMarginCount, { color: colors.accentOrangeText }]}>
-                      {med.currentPills ?? med.totalPills ?? 0}
-                    </Text>
-                    <Text style={styles.stockMarginName} numberOfLines={1}>
-                      {med.name}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
+          <Text
+            accessibilityRole="header"
+            style={[styles.seniorName, landscape && styles.seniorNameLandscape, { color: colors.textDark }]}
+          >
+            {seniorName}
+          </Text>
         </View>
         <Pressable
           onPress={handleLogout}
@@ -385,7 +365,17 @@ export default function DependentDashboard() {
         </Pressable>
       </View>
 
-      <View style={[styles.grid, { paddingBottom: bottomPadding }]}>
+      <View
+        style={[
+          styles.grid,
+          landscape && styles.gridLandscape,
+          {
+            paddingBottom: bottomPadding,
+            paddingLeft: Math.max(insets.left, Theme.spacing.m),
+            paddingRight: Math.max(insets.right, Theme.spacing.m),
+          },
+        ]}
+      >
         <Pressable
           onPress={onMedPress}
           disabled={!medPressEnabled}
@@ -394,6 +384,7 @@ export default function DependentDashboard() {
           accessibilityState={{ disabled: !medPressEnabled }}
           style={({ pressed }) => [
             styles.tile,
+            landscape && styles.tileLandscape,
             !moodEnabled && styles.tileFullWidth,
             {
               backgroundColor: medActive ? actionTile.accent : tileColors.medInactive,
@@ -410,7 +401,7 @@ export default function DependentDashboard() {
         >
           <MaterialIcons
             name={actionTile.icon}
-            size={48}
+            size={tileIconSize}
             color={medActive ? '#FFFFFF' : '#1B3C53'}
           />
           <View style={styles.tileTextBlock}>
@@ -448,6 +439,7 @@ export default function DependentDashboard() {
             accessibilityState={{ disabled: !moodActive }}
             style={({ pressed }) => [
               styles.tile,
+              landscape && styles.tileLandscape,
               {
                 backgroundColor: moodActive ? tileColors.moodActive : tileColors.moodInactive,
                 borderColor: moodActive
@@ -493,11 +485,12 @@ export default function DependentDashboard() {
           accessibilityLabel={`${t('dependent.home.schedule')}. ${t('dependent.home.scheduleSub')}`}
           style={({ pressed }) => [
             styles.tile,
+            landscape && styles.tileLandscape,
             { backgroundColor: tileColors.schedule, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
             pressed && styles.pressed,
           ]}
         >
-          <MaterialIcons name="calendar-month" size={48} color="#FFFFFF" />
+          <MaterialIcons name="calendar-month" size={tileIconSize} color="#FFFFFF" />
           <View style={styles.tileTextBlock}>
             <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
               {t('dependent.home.schedule')}
@@ -511,11 +504,12 @@ export default function DependentDashboard() {
           accessibilityLabel={`${t('dependent.sosTitle')}. ${t('dependent.home.sosSub')}`}
           style={({ pressed }) => [
             styles.tile,
+            landscape && styles.tileLandscape,
             { backgroundColor: tileColors.sos, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
             pressed && styles.pressed,
           ]}
         >
-          <MaterialIcons name="emergency" size={48} color="#FFFFFF" />
+          <MaterialIcons name="emergency" size={tileIconSize} color="#FFFFFF" />
           <View style={styles.tileTextBlock}>
             <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
               {t('dependent.sosTitle')}
@@ -575,15 +569,22 @@ export default function DependentDashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Theme.spacing.l,
-    paddingTop: Theme.spacing.xxl,
+    paddingTop: Theme.spacing.l,
     paddingBottom: Theme.spacing.m,
     borderBottomWidth: 2,
+    zIndex: 2,
+    elevation: 2,
+    flexShrink: 0,
+  },
+  headerLandscape: {
+    paddingBottom: Theme.spacing.s,
   },
   headerCenter: {
     flex: 1,
@@ -593,52 +594,8 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: '900',
   },
-  lowMedWarning: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
-  lowMedBox: {
-    marginTop: 8,
-    borderWidth: 1.5,
-    borderRadius: Theme.borderRadius.large,
-    backgroundColor: '#FFF7ED',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  lowMedTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  stockMarginRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-    justifyContent: 'flex-start',
-  },
-  stockMarginBadge: {
-    minWidth: 62,
-    maxWidth: 110,
-    borderWidth: 1.5,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    backgroundColor: Theme.colors.surfaceWhite,
-  },
-  stockMarginCount: {
-    fontSize: 16,
-    fontWeight: '900',
-    textAlign: 'left',
-    lineHeight: 18,
-  },
-  stockMarginName: {
-    marginTop: 2,
-    fontSize: 14,
-    color: Theme.colors.textLight,
-    lineHeight: 13,
+  seniorNameLandscape: {
+    fontSize: 22,
   },
   iconBtn: {
     padding: Theme.spacing.s,
@@ -654,18 +611,29 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     padding: Theme.spacing.m,
     gap: Theme.spacing.m,
-    alignContent: 'center',
+    alignContent: 'stretch',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  gridLandscape: {
+    paddingVertical: Theme.spacing.s,
+    gap: Theme.spacing.s,
   },
   tile: {
     width: '47%',
-    minHeight: 200,
+    flexGrow: 1,
+    minHeight: 160,
     borderRadius: Theme.borderRadius.xlarge,
     padding: Theme.spacing.s,
     justifyContent: 'center',
     alignItems: 'center',
     gap: Theme.spacing.xs,
     overflow: 'hidden',
+  },
+  tileLandscape: {
+    minHeight: 0,
+    maxHeight: '48%',
+    paddingVertical: Theme.spacing.xs,
   },
   tileFullWidth: {
     width: '100%',

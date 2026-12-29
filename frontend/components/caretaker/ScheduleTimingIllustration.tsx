@@ -53,6 +53,7 @@ export function ScheduleTimingIllustration({ width = 240, height = 200 }: Props)
 
 const styles = StyleSheet.create({
   wrap: {
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',

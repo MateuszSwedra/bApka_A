@@ -28,7 +28,7 @@ export default function DependentCalendarScreen() {
   const bottomPadding = useScreenBottomPadding(Theme.spacing.m);
   const { colors } = useDependentDisplay();
   const selfUserId = useSelfUserId();
-  const { depletionAlerts, schedules, treatments, refetchFromServer } = useMeds();
+  const { schedules, treatments, refetchFromServer } = useMeds();
   const [weekAnchor, setWeekAnchor] = useState(() => startOfSeniorPlanWindow(new Date()));
   const [showScrollHint, setShowScrollHint] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -107,7 +107,6 @@ export default function DependentCalendarScreen() {
             onThisWeek={() => setWeekAnchor(startOfSeniorPlanWindow(new Date()))}
             schedules={schedules}
             treatments={treatments}
-            depletionAlerts={depletionAlerts}
             colors={colors}
           />
         </ScrollView>

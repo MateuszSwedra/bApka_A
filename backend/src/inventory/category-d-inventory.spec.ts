@@ -129,11 +129,23 @@ describe('Category D - inventory and dose stock side effects', () => {
           scheduledAt: scheduled,
           status: 'PENDING',
         });
-        mockScheduleFindUnique(prisma, 'inv-1');
+        prisma.schedule.findUnique.mockImplementation((args: { select?: { inventoryId?: boolean }; include?: unknown }) => {
+          if (args?.include) {
+            return Promise.resolve({
+              id: 'sched-1',
+              time: '14:00',
+              inventoryId: 'inv-1',
+              dosage: '2',
+              user: { id: 'dep-1', name: 'Daniel', email: 'daniel@test.pl' },
+              inventory: { name: 'Franek', type: 'MEDICATION' },
+            });
+          }
+          return Promise.resolve({ userId: 'dep-1' });
+        });
         prisma.inventory.findUnique.mockResolvedValue({
           currentPills: 10,
           totalPills: 10,
-          pillsPerDose: 2,
+          pillsPerDose: 1,
           type: 'MEDICATION',
         });
         prisma.doseLog.update.mockResolvedValue({ id: 'log-1', status: 'TAKEN' });

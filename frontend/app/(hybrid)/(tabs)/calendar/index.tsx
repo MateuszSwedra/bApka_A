@@ -21,7 +21,7 @@ export default function HybridCalendarMonthScreen() {
   const fabBottomOffset = useFabBottomOffset({ aboveTabBar: true });
   const topInset = useDependentTabTopInset();
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const { depletionAlerts, schedules, treatments, refetchFromServer } = useMeds();
+  const { calendarDepletionAlerts, schedules, treatments, refetchFromServer } = useMeds();
 
   useFocusEffect(
     useCallback(() => {
@@ -49,13 +49,13 @@ export default function HybridCalendarMonthScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.calendarCell ?? colors.background }]}>
-      <View style={[styles.calendarWrap, { paddingTop: topInset }]}>
+      <View style={[styles.calendarWrap, { paddingTop: topInset, paddingBottom: 8 }]}>
         <AndroidStyleMonthCalendar
           selectedDate={selectedDate}
           onSelectDate={openDay}
           schedules={schedules}
           treatments={treatments}
-          depletionAlerts={depletionAlerts}
+          depletionAlerts={calendarDepletionAlerts}
           labelForSchedule={labelForSchedule}
         />
       </View>

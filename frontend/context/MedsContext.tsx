@@ -19,6 +19,7 @@ import { debugLog } from '../utils/debugLog';
 import { useAuth } from './AuthContext';
 import i18n from '../i18n';
 import type { TreatmentType } from '../constants/treatmentVisuals';
+import { filterScheduledDepletionAlerts } from '../utils/scheduleHelpers';
 
 export type { TreatmentType } from '../constants/treatmentVisuals';
 
@@ -76,6 +77,7 @@ export interface DepletionAlert {
   date: string;
   inventoryItemName: string;
   pillsLeft: number;
+  treatmentId?: string;
 }
 
 interface MedsContextType {
@@ -91,6 +93,8 @@ interface MedsContextType {
   removeSchedule: (id: string) => Promise<void>;
   updateSchedule: (id: string, patch: Partial<ScheduleItem>) => Promise<void>;
   depletionAlerts: DepletionAlert[];
+  /** Alerty kończącego się leku ograniczone do leków dodanych do kalendarza. */
+  calendarDepletionAlerts: DepletionAlert[];
   /** Aktualny userId podopiecznego (profil / add-treatment / add-med). */
   targetUserId: string | null;
   /** Ustaw UUID podopiecznego z ekranu opiekuna (np. profil / add-med). */
@@ -464,12 +468,18 @@ export function MedsProvider({ children }: { children: ReactNode }) {
             date: todayStr,
             inventoryItemName: med.name,
             pillsLeft,
+            treatmentId: med.id,
           });
         }
       });
 
     return alerts.sort((a, b) => a.inventoryItemName.localeCompare(b.inventoryItemName));
   }, [treatments]);
+
+  const calendarDepletionAlerts = useMemo(
+    () => filterScheduledDepletionAlerts(depletionAlerts, schedules),
+    [depletionAlerts, schedules],
+  );
 
   const setManagedUserId = useCallback((userId: string | null) => {
     setScopedDependentUserId(userId);
@@ -491,6 +501,7 @@ export function MedsProvider({ children }: { children: ReactNode }) {
         removeSchedule,
         updateSchedule,
         depletionAlerts,
+        calendarDepletionAlerts,
         targetUserId,
         setManagedUserId,
         refetchFromServer,
