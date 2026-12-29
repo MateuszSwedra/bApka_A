@@ -15,6 +15,7 @@ import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HugeButton } from '../../components/HugeButton';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { isAuthApiError, usersAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,7 @@ function formatPinDisplay(pin: string): string {
 export default function CaretakerPairingScreen() {
   const { t } = useTranslation();
   const { logout } = useAuth();
+  const { largeText } = useTextScale();
   const { width: screenWidth } = useWindowDimensions();
   const pinFontSize = screenWidth < 380 ? 40 : screenWidth < 420 ? 48 : 56;
   const pinLetterSpacing = screenWidth < 380 ? 2 : 4;
@@ -115,11 +117,11 @@ export default function CaretakerPairingScreen() {
               <View style={styles.pinPanel}>
                 <Text style={styles.pinLabel}>{t('pairing.enterPin.title')}</Text>
                 <View style={styles.pinRowWrap}>
-                  <View style={styles.pinRow}>
+                  <View style={[styles.pinRow, largeText && styles.pinRowStacked]}>
                     <Text
                       selectable
-                      numberOfLines={1}
-                      adjustsFontSizeToFit={false}
+                      // Przy dużej czcionce kod dzieli się na dwie trójki zamiast ucinać.
+                      {...(largeText ? null : { numberOfLines: 1 })}
                       style={[
                         styles.pin,
                         { fontSize: pinFontSize, letterSpacing: pinLetterSpacing },
@@ -269,6 +271,9 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.s,
     width: '100%',
     flexWrap: 'nowrap',
+  },
+  pinRowStacked: {
+    flexDirection: 'column',
   },
   pin: {
     flexShrink: 1,

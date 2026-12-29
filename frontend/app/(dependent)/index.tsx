@@ -7,6 +7,9 @@ import {
   Platform,
   Alert,
   useWindowDimensions,
+  ScrollView,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../../constants/theme';
@@ -42,6 +45,7 @@ import { useForegroundDataRefresh } from '../../hooks/useForegroundDataRefresh';
 import { treatmentTypeForSchedule } from '../../utils/scheduleTreatmentType';
 import { seniorActionTileContent } from '../../utils/seniorActionTile';
 import { phoneIntactWordsStyle, phoneIntactWordsTextProps } from '../../utils/phoneText';
+import { useTextScale } from '../../hooks/useTextScale';
 import {
   canSubmitMarkTaken,
   canSubmitMood,
@@ -63,6 +67,7 @@ export default function DependentDashboard() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const { largeText } = useTextScale();
   const bottomPadding = useScreenBottomPadding(landscape ? Theme.spacing.xs : Theme.spacing.s);
   const { logout } = useAuth();
   const { colors, colorBlindFriendly, highContrast, reload } = useDependentDisplay();
@@ -324,12 +329,71 @@ export default function DependentDashboard() {
 
   const tileIconSize = landscape ? 36 : 48;
 
+  // Duża czcionka w pionie: imię dostaje własny wiersz, żeby nie łamało się w środku słowa.
+  const nameBelowButtons = largeText && !landscape;
+  const nameHeading = (
+    <View style={nameBelowButtons ? styles.headerNameRow : styles.headerCenter}>
+      <Text
+        accessibilityRole="header"
+        style={[
+          styles.seniorName,
+          (landscape || largeText) && styles.seniorNameLandscape,
+          { color: colors.textDark },
+        ]}
+      >
+        {seniorName}
+      </Text>
+    </View>
+  );
+
+  const gridStyle = [
+    styles.grid,
+    landscape && styles.gridLandscape,
+    {
+      paddingBottom: largeText ? Theme.spacing.s : bottomPadding,
+      paddingLeft: Math.max(insets.left, Theme.spacing.m),
+      paddingRight: Math.max(insets.right, Theme.spacing.m),
+    },
+  ];
+  // Przy dużej czcionce kafelki idą jeden pod drugim, a ekran można przewinąć.
+  const tileLayout = largeText
+    ? landscape
+      ? styles.tileLarge
+      : [styles.tileLarge, styles.tileFullWidth]
+    : landscape && styles.tileLandscape;
+
+  // Przy dużej czcionce SOS jest przypięty na dole, żeby był widoczny bez przewijania.
+  const sosTile = (
+    <Pressable
+      onPress={() => setSosConfirmVisible(true)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('dependent.sosTitle')}. ${t('dependent.home.sosSub')}`}
+      style={({ pressed }) => [
+        styles.tile,
+        largeText ? styles.sosPinned : tileLayout,
+        { backgroundColor: tileColors.sos, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
+        pressed && styles.pressed,
+      ]}
+    >
+      <MaterialIcons name="emergency" size={tileIconSize} color="#FFFFFF" />
+      <View style={largeText ? styles.sosPinnedText : styles.tileTextBlock}>
+        <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
+          {t('dependent.sosTitle')}
+        </Text>
+        <Text style={[styles.tileLine1, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
+          {t('dependent.home.sosSub')}
+        </Text>
+      </View>
+    </Pressable>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.surfaceGrey }]}>
       <View
         style={[
           styles.header,
           landscape && styles.headerLandscape,
+          largeText && styles.headerLarge,
           {
             backgroundColor: colors.surfaceWhite,
             borderBottomColor: colors.border,
@@ -347,14 +411,7 @@ export default function DependentDashboard() {
         >
           <MaterialIcons name="info-outline" size={28} color={colors.primaryLimeDark} />
         </Pressable>
-        <View style={styles.headerCenter}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.seniorName, landscape && styles.seniorNameLandscape, { color: colors.textDark }]}
-          >
-            {seniorName}
-          </Text>
-        </View>
+        {nameBelowButtons ? null : nameHeading}
         <Pressable
           onPress={handleLogout}
           style={[styles.iconBtn, { backgroundColor: colors.surfaceSoftOrange }]}
@@ -363,19 +420,10 @@ export default function DependentDashboard() {
         >
           <MaterialIcons name="logout" size={28} color={colors.accentOrangeText} />
         </Pressable>
+        {nameBelowButtons ? nameHeading : null}
       </View>
 
-      <View
-        style={[
-          styles.grid,
-          landscape && styles.gridLandscape,
-          {
-            paddingBottom: bottomPadding,
-            paddingLeft: Math.max(insets.left, Theme.spacing.m),
-            paddingRight: Math.max(insets.right, Theme.spacing.m),
-          },
-        ]}
-      >
+      <TileGrid scrollable={largeText} style={gridStyle}>
         <Pressable
           onPress={onMedPress}
           disabled={!medPressEnabled}
@@ -384,7 +432,7 @@ export default function DependentDashboard() {
           accessibilityState={{ disabled: !medPressEnabled }}
           style={({ pressed }) => [
             styles.tile,
-            landscape && styles.tileLandscape,
+            tileLayout,
             !moodEnabled && styles.tileFullWidth,
             {
               backgroundColor: medActive ? actionTile.accent : tileColors.medInactive,
@@ -421,8 +469,6 @@ export default function DependentDashboard() {
               <Text
                 style={[styles.tileLine2, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
-                numberOfLines={1}
-                ellipsizeMode="tail"
               >
                 {medLine2}
               </Text>
@@ -439,7 +485,7 @@ export default function DependentDashboard() {
             accessibilityState={{ disabled: !moodActive }}
             style={({ pressed }) => [
               styles.tile,
-              landscape && styles.tileLandscape,
+              tileLayout,
               {
                 backgroundColor: moodActive ? tileColors.moodActive : tileColors.moodInactive,
                 borderColor: moodActive
@@ -485,7 +531,7 @@ export default function DependentDashboard() {
           accessibilityLabel={`${t('dependent.home.schedule')}. ${t('dependent.home.scheduleSub')}`}
           style={({ pressed }) => [
             styles.tile,
-            landscape && styles.tileLandscape,
+            tileLayout,
             { backgroundColor: tileColors.schedule, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
             pressed && styles.pressed,
           ]}
@@ -498,28 +544,22 @@ export default function DependentDashboard() {
           </View>
         </Pressable>
 
-        <Pressable
-          onPress={() => setSosConfirmVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('dependent.sosTitle')}. ${t('dependent.home.sosSub')}`}
-          style={({ pressed }) => [
-            styles.tile,
-            landscape && styles.tileLandscape,
-            { backgroundColor: tileColors.sos, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
-            pressed && styles.pressed,
+        {largeText ? null : sosTile}
+      </TileGrid>
+      {largeText ? (
+        <View
+          style={[
+            styles.sosBar,
+            {
+              paddingBottom: bottomPadding,
+              paddingLeft: Math.max(insets.left, Theme.spacing.m),
+              paddingRight: Math.max(insets.right, Theme.spacing.m),
+            },
           ]}
         >
-          <MaterialIcons name="emergency" size={tileIconSize} color="#FFFFFF" />
-          <View style={styles.tileTextBlock}>
-            <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
-              {t('dependent.sosTitle')}
-            </Text>
-            <Text style={[styles.tileLine1, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
-              {t('dependent.home.sosSub')}
-            </Text>
-          </View>
-        </Pressable>
-      </View>
+          {sosTile}
+        </View>
+      ) : null}
 
       <SeniorConfirmModal
         visible={medConfirmVisible}
@@ -566,6 +606,24 @@ export default function DependentDashboard() {
   );
 }
 
+/** Siatka na cały ekran, a przy dużej czcionce przewijana, żeby żaden kafelek nie zniknął. */
+function TileGrid({
+  scrollable,
+  style,
+  children,
+}: {
+  scrollable: boolean;
+  style: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+}) {
+  if (!scrollable) return <View style={[style, styles.gridFixed]}>{children}</View>;
+  return (
+    <ScrollView style={styles.gridScroll} contentContainerStyle={[style, styles.gridScrollContent]}>
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -585,6 +643,13 @@ const styles = StyleSheet.create({
   },
   headerLandscape: {
     paddingBottom: Theme.spacing.s,
+  },
+  headerLarge: {
+    flexWrap: 'wrap',
+  },
+  headerNameRow: {
+    width: '100%',
+    marginTop: Theme.spacing.s,
   },
   headerCenter: {
     flex: 1,
@@ -606,14 +671,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   grid: {
-    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     padding: Theme.spacing.m,
     gap: Theme.spacing.m,
     alignContent: 'stretch',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   gridLandscape: {
     paddingVertical: Theme.spacing.s,
@@ -637,6 +700,35 @@ const styles = StyleSheet.create({
   },
   tileFullWidth: {
     width: '100%',
+  },
+  tileLarge: {
+    minHeight: 120,
+    paddingVertical: Theme.spacing.m,
+    overflow: 'visible',
+  },
+  sosBar: {
+    paddingTop: Theme.spacing.s,
+  },
+  sosPinned: {
+    width: '100%',
+    flexGrow: 0,
+    flexDirection: 'row',
+    minHeight: 72,
+    gap: Theme.spacing.s,
+  },
+  sosPinnedText: {
+    flexShrink: 1,
+    alignItems: 'center',
+  },
+  gridFixed: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  gridScroll: {
+    flex: 1,
+  },
+  gridScrollContent: {
+    flexGrow: 1,
   },
   tileActive: {
     shadowColor: '#000',

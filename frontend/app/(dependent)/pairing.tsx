@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HugeButton } from '../../components/HugeButton';
 import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../services/api';
 import * as SecureStore from 'expo-secure-store';
@@ -32,6 +33,7 @@ const showAlert = (title: string, message: string) => {
 export default function DependentPairingScreen() {
   const { t } = useTranslation();
   const { loginFake, setUserSession } = useAuth();
+  const { scale, largeText } = useTextScale();
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const bottomPadding = useScreenBottomPadding(Theme.spacing.l);
@@ -98,7 +100,8 @@ export default function DependentPairingScreen() {
           <Text style={styles.inputLabel}>{t('pairing.enterPin.title')}</Text>
           <View style={styles.inputContainer}>
             <TextInput
-              style={styles.input}
+              // Sześć cyfr musi się zmieścić w polu, więc tu wzrost czcionki jest ograniczony.
+              style={[styles.input, largeText && { fontSize: Math.round(50 / scale), letterSpacing: 2 }]}
               placeholder={t('pairing.pinPlaceholder')}
               placeholderTextColor={Theme.colors.placeholder}
               accessibilityLabel={t('pairing.pinLabel')}

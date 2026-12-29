@@ -1,10 +1,11 @@
 import React from 'react';
-import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
+import { Modal, View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../constants/theme';
 import { MoodIcon } from './mood/MoodIcon';
 import type { MoodValue } from '../constants/moodVisual';
 import { useOptionalDependentDisplay } from '../context/DependentDisplayContext';
+import { useTextScale } from '../hooks/useTextScale';
 
 interface Props {
   visible: boolean;
@@ -16,11 +17,13 @@ const MOODS: MoodValue[] = ['sad', 'neutral', 'happy'];
 
 export function MoodPickerModal({ visible, onPick, onClose }: Props) {
   const { t } = useTranslation();
+  const { largeText } = useTextScale();
   const { colors, highContrast } = useOptionalDependentDisplay();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay} accessibilityViewIsModal>
+      <View style={styles.backdrop} accessibilityViewIsModal>
+      <ScrollView contentContainerStyle={styles.overlay} bounces={false}>
         <View
           style={[
             styles.card,
@@ -35,7 +38,7 @@ export function MoodPickerModal({ visible, onPick, onClose }: Props) {
             {t('mood.pickerTitle')}
           </Text>
           <Text style={[styles.subtitle, { color: colors.textLight }]}>{t('mood.pickerSubtitle')}</Text>
-          <View style={styles.row}>
+          <View style={[styles.row, largeText && styles.rowStacked]}>
             {MOODS.map((mood) => {
               const label = t(`mood.${mood}`);
               return (
@@ -44,7 +47,7 @@ export function MoodPickerModal({ visible, onPick, onClose }: Props) {
                   onPress={() => onPick(mood)}
                   accessibilityRole="button"
                   accessibilityLabel={label}
-                  style={({ pressed }) => [styles.faceBtn, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.faceBtn, !largeText && styles.faceBtnShared, pressed && styles.pressed]}
                 >
                   <MoodIcon mood={mood} size="lg" />
                   <Text style={[styles.faceLabel, { color: colors.textDark }]}>{label}</Text>
@@ -61,15 +64,19 @@ export function MoodPickerModal({ visible, onPick, onClose }: Props) {
             <Text style={[styles.closeText, { color: colors.textDark }]}>{t('common.cancel')}</Text>
           </Pressable>
         </View>
+      </ScrollView>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
+  backdrop: {
     flex: 1,
     backgroundColor: 'rgba(27, 60, 83, 0.55)',
+  },
+  overlay: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Theme.spacing.l,
@@ -98,13 +105,18 @@ const styles = StyleSheet.create({
     marginBottom: Theme.spacing.l,
     gap: Theme.spacing.s,
   },
-  faceBtn: {
+  rowStacked: {
+    flexDirection: 'column',
+  },
+  faceBtnShared: {
     flex: 1,
+    maxWidth: 120,
+  },
+  faceBtn: {
     alignItems: 'center',
     padding: Theme.spacing.s,
     borderRadius: Theme.borderRadius.large,
     minHeight: 48,
-    maxWidth: 120,
   },
   faceLabel: {
     width: '100%',

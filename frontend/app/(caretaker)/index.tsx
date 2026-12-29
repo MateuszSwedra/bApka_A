@@ -32,9 +32,9 @@ interface Dependent {
 
 const AVATAR_PALETTE = [
   { solid: Theme.colors.primaryLimeDark, soft: 'rgba(69, 104, 130, 0.14)' },
-  { solid: Theme.colors.accentOrange, soft: 'rgba(233, 164, 61, 0.2)' },
-  { solid: '#5B8FA8', soft: 'rgba(91, 143, 168, 0.16)' },
-  { solid: '#6B8E6B', soft: 'rgba(107, 142, 107, 0.16)' },
+  { solid: Theme.colors.accentOrangeText, soft: 'rgba(233, 164, 61, 0.2)' },
+  { solid: '#3B6B82', soft: 'rgba(91, 143, 168, 0.16)' },
+  { solid: '#4C6E4C', soft: 'rgba(107, 142, 107, 0.16)' },
 ] as const;
 
 function getInitials(nameOrEmail: string) {
@@ -78,11 +78,11 @@ function SeniorProfileCard({
         </View>
 
         <View style={styles.profileBody}>
-          <Text style={styles.profileName} numberOfLines={1}>
+          <Text style={styles.profileName}>
             {displayName}
           </Text>
           {showEmail ? (
-            <Text style={styles.profileEmail} numberOfLines={1}>
+            <Text style={styles.profileEmail}>
               {dependent.email}
             </Text>
           ) : null}

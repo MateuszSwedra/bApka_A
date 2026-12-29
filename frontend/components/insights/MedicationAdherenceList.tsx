@@ -29,7 +29,7 @@ export function MedicationAdherenceList({ medications }: Props) {
         return (
           <View key={med.medKey} style={styles.row}>
             <View style={styles.rowHeader}>
-              <Text style={styles.medName} numberOfLines={1}>
+              <Text style={styles.medName}>
                 {med.name}
               </Text>
               <Text style={[styles.percent, { color: barColor }]}>

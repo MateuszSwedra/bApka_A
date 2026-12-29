@@ -7,6 +7,7 @@ import { useForegroundDataRefresh } from '../../hooks/useForegroundDataRefresh';
 import { useSelfUserId } from '../../hooks/useSelfUserId';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { useMeds, getScheduleTreatmentId } from '../../context/MedsContext';
 import type { ScheduleItem } from '../../context/MedsContext';
 import { scheduleAPI, usersAPI } from '../../services/api';
@@ -39,6 +40,7 @@ const AVATAR_PALETTE_HC = [
 
 export default function HybridTodayScreen() {
   const { t } = useTranslation();
+  const { largeText } = useTextScale();
   const scrollBottomPadding = useTabScreenScrollBottomPadding();
   const { colors, colorBlindFriendly, highContrast, reload } = useDependentDisplay();
   const selfUserId = useSelfUserId();
@@ -104,7 +106,7 @@ export default function HybridTodayScreen() {
   const displayName = profile?.name?.trim() || profile?.email || t('hybrid.nameFallback');
   const accent = (colorBlindFriendly || highContrast ? AVATAR_PALETTE_HC : [
     { solid: colors.primaryLimeDark, soft: 'rgba(69, 104, 130, 0.14)' },
-    { solid: colors.accentOrange, soft: 'rgba(233, 164, 61, 0.2)' },
+    { solid: colors.accentOrangeText, soft: 'rgba(233, 164, 61, 0.2)' },
   ])[0];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -219,6 +221,7 @@ export default function HybridTodayScreen() {
                 key={sch.id}
                 style={[
                   styles.planCard,
+                  largeText && styles.planCardWrap,
                   {
                     backgroundColor: colors.surfaceWhite,
                     borderColor: colors.border,
@@ -229,7 +232,7 @@ export default function HybridTodayScreen() {
               >
                 <Text style={[styles.planTime, { color: colors.textDark }]}>{sch.time}</Text>
                 {vis ? <MaterialIcons name={vis.icon} size={22} color={iconColor} /> : <MaterialIcons name="medication" size={22} color={colors.primaryLimeDark} />}
-                <Text style={[styles.planLabel, { color: colors.textDark }]}>{labelFor(sch)}</Text>
+                <Text style={[styles.planLabel, largeText ? styles.planLabelFull : styles.planLabelShared, { color: colors.textDark }]}>{labelFor(sch)}</Text>
                 <Text style={[styles.planStatus, { color: colors.textLight }]}>{t(`schedule.status.${kind === 'taken' ? 'taken' : kind === 'late' ? 'late' : kind === 'missed' ? 'skipped' : kind === 'now' ? 'now' : 'planned'}`)}</Text>
               </View>
             );
@@ -257,8 +260,11 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Theme.spacing.s, marginTop: Theme.spacing.l, marginBottom: Theme.spacing.m },
   sectionTitle: { fontSize: 18, fontWeight: '800' },
   planCard: { flexDirection: 'row', alignItems: 'center', gap: Theme.spacing.s, borderRadius: Theme.borderRadius.large, padding: Theme.spacing.m, marginBottom: Theme.spacing.s },
-  planTime: { width: 52, fontWeight: '800' },
-  planLabel: { flex: 1, fontWeight: '700' },
+  planCardWrap: { flexWrap: 'wrap' },
+  planTime: { minWidth: 52, fontWeight: '800' },
+  planLabel: { fontWeight: '700' },
+  planLabelShared: { flex: 1 },
+  planLabelFull: { width: '100%' },
   planStatus: { fontSize: Theme.typography.small, fontWeight: '700' },
   emptyText: { textAlign: 'center', padding: Theme.spacing.l },
   alertCard: { flexDirection: 'row', alignItems: 'center', gap: Theme.spacing.s, padding: Theme.spacing.m, borderRadius: Theme.borderRadius.large, borderWidth: 1, marginTop: Theme.spacing.s },

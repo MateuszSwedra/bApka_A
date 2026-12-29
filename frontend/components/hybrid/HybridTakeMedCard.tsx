@@ -125,8 +125,6 @@ export function HybridTakeMedCard({
         <Text
           style={[styles.line2, { color: colors.textLight }, active && styles.line2Active]}
           {...phoneIntactWordsTextProps()}
-          numberOfLines={1}
-          ellipsizeMode="tail"
         >
           {line2}
         </Text>

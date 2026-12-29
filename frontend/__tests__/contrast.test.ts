@@ -17,6 +17,20 @@ describe('WCAG AA contrast tokens', () => {
     expect(contrastRatio(Theme.colors.border, Theme.colors.surfaceWhite)).toBeGreaterThanOrEqual(3);
   });
 
+  it('keeps the current-time line and chart bars at least 3:1 against white', () => {
+    expect(contrastRatio(Theme.colors.accentOrangeGraphic, Theme.colors.surfaceWhite)).toBeGreaterThanOrEqual(3);
+  });
+
+  // Tekst i jego tło: kolor soft z palety nałożony na biel.
+  it.each([
+    [Theme.colors.primaryLimeDark, '#E5EAED'],
+    [Theme.colors.accentOrangeText, '#FBEDD8'],
+    ['#3B6B82', '#E5EDF1'],
+    ['#4C6E4C', '#E7EDE7'],
+  ])('keeps avatar initials %s at least 4.5:1 on %s', (text, background) => {
+    expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('keeps SOS text at least 4.5:1', () => {
     expect(contrastRatio('#FFFFFF', Theme.colors.sosBackground)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio('#FFFFFF', '#000000')).toBeGreaterThanOrEqual(7);

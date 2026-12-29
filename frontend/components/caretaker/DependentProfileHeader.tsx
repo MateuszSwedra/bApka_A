@@ -48,11 +48,11 @@ export function DependentProfileHeader({
         <MaterialIcons name="arrow-back" size={26} color={Theme.colors.textDark} />
       </Pressable>
       <View style={styles.titleWrap}>
-        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+        <Text accessibilityRole="header" style={styles.title}>
           {title?.trim() || t('caretaker.dependentHeader')}
         </Text>
         {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
+          <Text style={styles.subtitle}>
             {subtitle}
           </Text>
         ) : null}

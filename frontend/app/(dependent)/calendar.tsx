@@ -7,7 +7,9 @@ import {
   Pressable,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSelfUserId } from '../../hooks/useSelfUserId';
@@ -27,6 +29,9 @@ export default function DependentCalendarScreen() {
   const { t } = useTranslation();
   const bottomPadding = useScreenBottomPadding(Theme.spacing.m);
   const { colors } = useDependentDisplay();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
   const selfUserId = useSelfUserId();
   const { schedules, treatments, calendarDepletionAlerts, refetchFromServer } = useMeds();
   const [weekAnchor, setWeekAnchor] = useState(() => startOfSeniorPlanWindow(new Date()));
@@ -68,7 +73,16 @@ export default function DependentCalendarScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surfaceWhite, borderBottomColor: colors.border }]}>
+      <View
+        style={[
+          styles.header,
+          landscape && {
+            paddingTop: Math.max(insets.top, Theme.spacing.xs),
+            paddingBottom: Theme.spacing.xs,
+          },
+          { backgroundColor: colors.surfaceWhite, borderBottomColor: colors.border },
+        ]}
+      >
         <Pressable
           onPress={() => router.back()}
           style={styles.backBtn}
@@ -87,7 +101,7 @@ export default function DependentCalendarScreen() {
         <ScrollView
           ref={scrollRef}
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding + 72 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: showScrollHint || showBackToTop ? Theme.spacing.m : bottomPadding }]}
           showsVerticalScrollIndicator
           scrollEventThrottle={16}
           onScroll={onScroll}
@@ -154,16 +168,17 @@ export default function DependentCalendarScreen() {
           <Pressable
             onPress={handleScrollMore}
             style={({ pressed }) => [
-              styles.floatingBtn,
-              { bottom: bottomPadding },
+              styles.scrollBtn,
+              landscape && styles.scrollBtnLandscape,
+              { marginBottom: bottomPadding },
               { backgroundColor: colors.surfaceWhite, borderColor: colors.primaryLimeDark },
-              pressed && styles.floatingBtnPressed,
+              pressed && styles.scrollBtnPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel={t('dependent.calendar.scrollMore')}
           >
             <MaterialIcons name="keyboard-arrow-down" size={36} color={colors.primaryLimeDark} />
-            <Text style={[styles.floatingBtnText, { color: colors.textDark }]}>
+            <Text style={[styles.scrollBtnText, { color: colors.textDark }]}>
               {t('dependent.calendar.scrollMore')}
             </Text>
           </Pressable>
@@ -173,16 +188,17 @@ export default function DependentCalendarScreen() {
           <Pressable
             onPress={handleScrollToTop}
             style={({ pressed }) => [
-              styles.floatingBtn,
-              { bottom: bottomPadding },
+              styles.scrollBtn,
+              landscape && styles.scrollBtnLandscape,
+              { marginBottom: bottomPadding },
               { backgroundColor: colors.surfaceWhite, borderColor: colors.primaryLimeDark },
-              pressed && styles.floatingBtnPressed,
+              pressed && styles.scrollBtnPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel={t('dependent.calendar.backToTop')}
           >
             <MaterialIcons name="keyboard-arrow-up" size={36} color={colors.primaryLimeDark} />
-            <Text style={[styles.floatingBtnText, { color: colors.textDark }]}>
+            <Text style={[styles.scrollBtnText, { color: colors.textDark }]}>
               {t('dependent.calendar.backToTop')}
             </Text>
           </Pressable>
@@ -221,7 +237,6 @@ const styles = StyleSheet.create({
   },
   scrollWrap: {
     flex: 1,
-    position: 'relative',
   },
   scroll: { flex: 1 },
   scrollContent: {
@@ -250,10 +265,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     lineHeight: 25,
   },
-  floatingBtn: {
-    position: 'absolute',
-    left: Theme.spacing.l,
-    right: Theme.spacing.l,
+  /** Pod listą, a nie nad nią — przycisk nie zasłania planu. */
+  scrollBtn: {
+    marginHorizontal: Theme.spacing.l,
+    marginTop: Theme.spacing.s,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -268,10 +284,15 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4,
   },
-  floatingBtnPressed: {
+  scrollBtnLandscape: {
+    paddingVertical: 2,
+    marginTop: Theme.spacing.xs,
+  },
+  scrollBtnPressed: {
     opacity: 0.85,
   },
-  floatingBtnText: {
+  scrollBtnText: {
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: '800',
   },

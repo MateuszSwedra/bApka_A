@@ -24,6 +24,7 @@ import {
   isCalendarDayInPast,
 } from '../../utils/scheduleDateHelpers';
 import { parseYmdLocal } from '../../utils/ymdDate';
+import { useTextScale } from '../../hooks/useTextScale';
 import type { CalendarDepletionAlert } from './AndroidStyleMonthCalendar';
 const HOUR_HEIGHT = 64;
 const HOURS = 24;
@@ -65,6 +66,10 @@ export function AndroidStyleDayView({
 }: Props) {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
+  // Godziny i wydarzenia rosną razem z czcionką z ustawień telefonu.
+  const { scale } = useTextScale();
+  const hourHeight = Math.round(HOUR_HEIGHT * scale);
+  const timeGutter = Math.round(TIME_GUTTER * scale);
   const scrollBottomPadding = Theme.spacing.xl;
   const [activeSlotHour, setActiveSlotHour] = useState<number | null>(null);
   const [timelineWidth, setTimelineWidth] = useState(0);
@@ -101,7 +106,7 @@ export function AndroidStyleDayView({
     [depletionAlerts, dateStr],
   );
 
-  const timelineHeight = HOURS * HOUR_HEIGHT;
+  const timelineHeight = HOURS * hourHeight;
   const internalScrollRef = useRef<ScrollView>(null);
   const internalContentRef = useRef<View>(null);
   const scrollRef = scrollRefProp ?? internalScrollRef;
@@ -110,8 +115,8 @@ export function AndroidStyleDayView({
   const nowLineTop = useMemo(() => {
     if (!dayIsToday) return null;
     const now = new Date();
-    return ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_HEIGHT;
-  }, [dayIsToday, dateStr]);
+    return ((now.getHours() * 60 + now.getMinutes()) / 60) * hourHeight;
+  }, [dayIsToday, dateStr, hourHeight]);
 
   const onTimelineLayout = useCallback((e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
@@ -128,19 +133,19 @@ export function AndroidStyleDayView({
     let y = 0;
     if (dayIsToday) {
       const now = new Date();
-      y = Math.max(0, now.getHours() * HOUR_HEIGHT - HOUR_HEIGHT * 2);
+      y = Math.max(0, now.getHours() * hourHeight - hourHeight * 2);
     } else if (daySchedules.length > 0) {
       const firstMin = timeToMinutes(daySchedules[0].time);
-      y = Math.max(0, (firstMin / 60) * HOUR_HEIGHT - HOUR_HEIGHT);
+      y = Math.max(0, (firstMin / 60) * hourHeight - hourHeight);
     }
     const timer = setTimeout(() => scrollRef.current?.scrollTo({ y, animated: false }), 80);
     return () => clearTimeout(timer);
-  }, [dateStr, scrollRef, dayIsToday, daySchedules]);
+  }, [dateStr, scrollRef, dayIsToday, daySchedules, hourHeight]);
 
   const effectiveTimelineWidth = timelineWidth > 0 ? timelineWidth : windowWidth - Theme.spacing.m;
 
   const positionedEvents = useMemo(() => {
-    const colLeft = TIME_GUTTER + EVENT_COL_PAD;
+    const colLeft = timeGutter + EVENT_COL_PAD;
     const colWidth = Math.max(0, effectiveTimelineWidth - colLeft - EVENT_COL_RIGHT);
 
     type TimedEvent = {
@@ -211,8 +216,8 @@ export function AndroidStyleDayView({
           : colWidth;
 
       for (const ev of placed) {
-        const top = (ev.startMin / 60) * HOUR_HEIGHT;
-        const height = Math.max((EVENT_DURATION_MIN / 60) * HOUR_HEIGHT, MIN_EVENT_HEIGHT);
+        const top = (ev.startMin / 60) * hourHeight;
+        const height = Math.max((EVENT_DURATION_MIN / 60) * hourHeight, MIN_EVENT_HEIGHT);
         const sch = ev.sch;
         const treatment = resolveTreatment(sch);
         const treatmentType = treatment?.type;
@@ -233,7 +238,7 @@ export function AndroidStyleDayView({
     }
 
     return result;
-  }, [daySchedules, labelForSchedule, resolveTreatment, effectiveTimelineWidth]);
+  }, [daySchedules, labelForSchedule, resolveTreatment, effectiveTimelineWidth, hourHeight, timeGutter]);
 
   return (
     <View style={styles.root}>
@@ -253,7 +258,7 @@ export function AndroidStyleDayView({
       </View>
 
       <View style={styles.dayHeaderRow}>
-        <View style={styles.dayHeaderGutter}>
+        <View style={[styles.dayHeaderGutter, { minWidth: timeGutter }]}>
           <Text style={styles.dayHeaderText}>{dayHeader}</Text>
         </View>
         <View style={styles.dayHeaderLine} />
@@ -303,17 +308,18 @@ export function AndroidStyleDayView({
               <View
                 key={`grid-${hour}`}
                 pointerEvents="none"
-                style={[styles.hourGridRow, { top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }]}
+                style={[styles.hourGridRow, { top: hour * hourHeight, height: hourHeight }]}
               >
-                <Text style={styles.hourLabel}>{hourLabel(hour)}</Text>
+                <Text style={[styles.hourLabel, { width: timeGutter, marginTop: -Math.round(7 * scale) }]}>{hourLabel(hour)}</Text>
                 <View style={styles.hourLine} />
               </View>
             ))}
             {onSlotPress
               ? Array.from({ length: HOURS }, (_, hour) => {
                   const hourRowStyle: ViewStyle = {
-                    top: hour * HOUR_HEIGHT,
-                    height: HOUR_HEIGHT,
+                    top: hour * hourHeight,
+                    height: hourHeight,
+                    left: timeGutter,
                   };
                   const slotPast = !dayIsPast && isCalendarHourSlotInPast(dateStr, hour);
 
@@ -349,7 +355,7 @@ export function AndroidStyleDayView({
             {nowLineTop != null ? (
               <View
                 pointerEvents="none"
-                style={[styles.nowLine, { top: nowLineTop }]}
+                style={[styles.nowLine, { top: nowLineTop, left: timeGutter - 5 }]}
               >
                 <View style={styles.nowDot} />
                 <View style={styles.nowBar} />
@@ -445,7 +451,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.calendarCanvas,
   },
   dayHeaderGutter: {
-    width: TIME_GUTTER,
+    paddingRight: Theme.spacing.xs,
     paddingLeft: Theme.spacing.s,
   },
   dayHeaderText: {
@@ -508,9 +514,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   hourLabel: {
-    width: TIME_GUTTER,
     paddingLeft: Theme.spacing.s,
-    marginTop: -7,
     fontSize: 12,
     color: Theme.colors.textLight,
     fontWeight: '600',
@@ -523,7 +527,6 @@ const styles = StyleSheet.create({
   },
   hourSlot: {
     position: 'absolute',
-    left: TIME_GUTTER,
     right: 0,
     zIndex: 1,
   },
@@ -545,7 +548,6 @@ const styles = StyleSheet.create({
   },
   nowLine: {
     position: 'absolute',
-    left: TIME_GUTTER - 5,
     right: Theme.spacing.s,
     flexDirection: 'row',
     alignItems: 'center',
@@ -555,13 +557,13 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: Theme.colors.accentOrange,
+    backgroundColor: Theme.colors.accentOrangeGraphic,
     marginRight: 2,
   },
   nowBar: {
     flex: 1,
     height: 2,
-    backgroundColor: Theme.colors.accentOrange,
+    backgroundColor: Theme.colors.accentOrangeGraphic,
   },
   eventsLayer: {
     position: 'absolute',

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../../../constants/theme';
+import { useTextScale } from '../../../../hooks/useTextScale';
 import { TREATMENT_VISUAL } from '../../../../constants/treatmentVisuals';
 import { useLocalSearchParams, useFocusEffect, useGlobalSearchParams, useSegments } from 'expo-router';
 import { pickDependentUserId } from '../../../../utils/resolveMedsTargetUserId';
@@ -30,9 +31,9 @@ interface DependentInfo {
 
 const AVATAR_PALETTE = [
   { solid: Theme.colors.primaryLimeDark, soft: 'rgba(69, 104, 130, 0.14)' },
-  { solid: Theme.colors.accentOrange, soft: 'rgba(233, 164, 61, 0.2)' },
-  { solid: '#5B8FA8', soft: 'rgba(91, 143, 168, 0.16)' },
-  { solid: '#6B8E6B', soft: 'rgba(107, 142, 107, 0.16)' },
+  { solid: Theme.colors.accentOrangeText, soft: 'rgba(233, 164, 61, 0.2)' },
+  { solid: '#3B6B82', soft: 'rgba(91, 143, 168, 0.16)' },
+  { solid: '#4C6E4C', soft: 'rgba(107, 142, 107, 0.16)' },
 ] as const;
 
 function getInitials(nameOrEmail: string) {
@@ -51,6 +52,7 @@ function accentIndexFromId(id: string) {
 
 export default function DependentTodayDashboard() {
   const { t } = useTranslation();
+  const { largeText } = useTextScale();
   const scrollBottomPadding = useTabScreenScrollBottomPadding();
   const localParams = useLocalSearchParams<{ id?: string }>();
   const globalParams = useGlobalSearchParams<{ id?: string }>();
@@ -268,10 +270,10 @@ export default function DependentTodayDashboard() {
                 </View>
               ) : null}
             </View>
-            <View style={styles.nextBody}>
+            <View style={[styles.nextBody, largeText && styles.nextBodyStacked]}>
               <Text style={styles.nextTime}>{nextSchedule.time}</Text>
-              <View style={styles.nextDetails}>
-                <Text style={styles.nextLabel} numberOfLines={2}>
+              <View style={largeText ? null : styles.nextDetails}>
+                <Text style={styles.nextLabel}>
                   {labelFor(nextSchedule)}
                 </Text>
               </View>
@@ -313,7 +315,7 @@ export default function DependentTodayDashboard() {
                   <View style={styles.alertIconWrap}>
                     <MaterialIcons name="inventory-2" size={22} color={Theme.colors.accentOrangeText} />
                   </View>
-                  <Text style={styles.alertText} numberOfLines={2}>
+                  <Text style={styles.alertText}>
                     {t('caretaker.calendar.alertDepletionWithName', { name: alert.inventoryItemName })}
                   </Text>
                   <Text style={styles.alertStockMargin}>{alert.pillsLeft}</Text>
@@ -346,7 +348,7 @@ export default function DependentTodayDashboard() {
               const isTaken = log?.status === 'TAKEN';
 
               return (
-                <View key={sch.id} style={[styles.planCard, isNext && styles.planCardNext]}>
+                <View key={sch.id} style={[styles.planCard, largeText && styles.planCardWrap, isNext && styles.planCardNext]}>
                   <Text style={[styles.planTime, isNext && styles.planTimeNext]}>{sch.time}</Text>
                   {vis ? (
                     <View style={[styles.planIcon, { backgroundColor: vis.accent + '22' }]}>
@@ -357,12 +359,12 @@ export default function DependentTodayDashboard() {
                       <MaterialIcons name="medication" size={24} color={Theme.colors.primaryLimeDark} />
                     </View>
                   )}
-                  <View style={styles.planBody}>
-                    <Text style={[styles.planLabel, isTaken && styles.planLabelDone]} numberOfLines={2}>
+                  <View style={largeText ? styles.planBodyFull : styles.planBody}>
+                    <Text style={[styles.planLabel, isTaken && styles.planLabelDone]}>
                       {label}
                     </Text>
                   </View>
-                  <View style={[styles.statusPill, display.pill]}>
+                  <View style={[styles.statusPill, !largeText && styles.statusPillCompact, display.pill]}>
                     <Text style={[styles.statusPillText, { color: display.textColor }]}>{display.label}</Text>
                   </View>
                 </View>
@@ -422,6 +424,8 @@ const styles = StyleSheet.create({
   },
   nextTop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Theme.spacing.s,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Theme.spacing.m,
@@ -457,6 +461,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Theme.spacing.m,
+  },
+  nextBodyStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
   },
   nextTime: {
     fontSize: 40,
@@ -538,13 +546,16 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+  planCardWrap: {
+    flexWrap: 'wrap',
+  },
   planCardNext: {
     borderColor: Theme.colors.primaryLimeDark,
     borderWidth: 2,
     backgroundColor: Theme.colors.surfaceWarmHighlight,
   },
   planTime: {
-    width: 52,
+    minWidth: 52,
     fontSize: 16,
     fontWeight: '800',
     color: Theme.colors.textLight,
@@ -563,6 +574,9 @@ const styles = StyleSheet.create({
   planBody: {
     flex: 1,
     minWidth: 0,
+  },
+  planBodyFull: {
+    width: '100%',
   },
   planLabel: {
     fontSize: 17,
@@ -625,6 +639,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
+  },
+  statusPillCompact: {
     maxWidth: 96,
   },
   statusPillText: {

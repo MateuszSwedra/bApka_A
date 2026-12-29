@@ -11,6 +11,7 @@ import {
 } from 'date-fns';
 import { pl, enUS } from 'date-fns/locale';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import {
   DailyEntry,
   DayStatus,
@@ -75,7 +76,7 @@ const STATUS_MARK: Record<DayStatus, string> = {
 function CalendarDayCell({ date, entry, inRange, cellSize, compact }: CalendarDayProps) {
   const { t } = useTranslation();
   const status = inRange ? (entry.status ?? 'empty') : 'empty';
-  const bg = inRange ? getDayStatusColor(status) : Theme.colors.surfaceGrey;
+  const bg = inRange ? getDayStatusColor(status) : 'transparent';
   const dayNum = format(date, 'd');
   const today = isToday(date);
   const statusLabel = t(`caretaker.insights.heatmapLegend.${status === 'pending' ? 'empty' : status}`);
@@ -90,7 +91,6 @@ function CalendarDayCell({ date, entry, inRange, cellSize, compact }: CalendarDa
           width: cellSize,
           minHeight: compact ? cellSize : Math.max(cellSize, MIN_CELL),
           backgroundColor: bg,
-          opacity: inRange ? 1 : 0.35,
         },
         status === 'empty' && inRange && styles.dayCellEmpty,
       ]}
@@ -184,6 +184,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
   const { t } = useTranslation();
   const locale = useDateLocale();
   const { width: windowWidth } = useWindowDimensions();
+  const { largeText } = useTextScale();
 
   const from = parseISO(fromIso);
   const to = parseISO(toIso);
@@ -219,7 +220,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
       <View style={styles.section}>
         <Text style={styles.title}>{t('caretaker.insights.disciplineCalendar')}</Text>
         <Text style={styles.periodLabel}>{monthTitle}</Text>
-        <View style={styles.todayWrap}>
+        <View style={[styles.todayWrap, largeText && styles.todayWrapStacked]}>
           <View
             style={[
               styles.todayCell,
@@ -234,7 +235,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
               {format(todayDate, 'EEEE', { locale })}
             </Text>
           </View>
-          <View style={styles.todayTextCol}>
+          <View style={largeText ? null : styles.todayTextCol}>
             <Text style={styles.todayStatus}>{t(`caretaker.insights.dayStatus.${status}`)}</Text>
             {todayEntry && todayEntry.status !== 'empty' ? (
               <Text style={styles.todayDetail}>
@@ -266,7 +267,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
         <View style={styles.weekdayRow}>
           {weekdayLabels(t).map((label) => (
             <View key={label} style={[styles.weekdayCell, { width: cellSize }]}>
-              <Text style={styles.weekdayText}>{label}</Text>
+              <Text style={styles.weekdayText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{label}</Text>
             </View>
           ))}
         </View>
@@ -331,7 +332,8 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     borderRadius: 8,
-    padding: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 1,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
@@ -360,10 +362,10 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.accentOrange,
     borderRadius: 999,
     minWidth: 26,
-    height: 26,
+    minHeight: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   todayPillText: {
     fontSize: 13,
@@ -379,9 +381,14 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.calendarCanvas,
     borderRadius: Theme.borderRadius.medium,
   },
+  todayWrapStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   todayCell: {
-    width: 88,
-    height: 88,
+    minWidth: 88,
+    minHeight: 88,
+    padding: 6,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -422,8 +429,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   legendSwatch: {
-    width: 18,
-    height: 18,
+    minWidth: 18,
+    minHeight: 18,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: Theme.colors.border,

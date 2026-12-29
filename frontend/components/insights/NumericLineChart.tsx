@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions, ScrollView } from 'react-native';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 
 export type NumericLinePoint = {
   label: string;
@@ -23,23 +24,27 @@ type Props = {
   yMax?: number;
 };
 
-const PADDING_LEFT = 48;
 const PADDING_RIGHT = 20;
-const PADDING_TOP = 16;
 const PADDING_BOTTOM = 40;
 
-export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Props) {
+export function NumericLineChart({ series, height: baseHeight = 240, unit, yMin, yMax }: Props) {
+  // Tekst w SVG nie rośnie sam z ustawieniami telefonu, więc skalujemy go ręcznie.
+  const { scale } = useTextScale();
+  const svgFontSize = 12 * scale;
+  const padLeft = Math.round(48 * scale);
+  const padTop = Math.round(16 * scale);
+  const height = baseHeight + padTop - 16;
   const { width: screenWidth } = useWindowDimensions();
   const availableWidth = Math.min(screenWidth - 32, 480);
   const pointCount = Math.max(0, ...series.map(s => s.points.length));
   const seriesCount = Math.max(series.length, 1);
-  const minGroupWidth = seriesCount > 1 ? 44 : 36;
+  const minGroupWidth = (seriesCount > 1 ? 44 : 36) * scale;
   const chartWidth = Math.max(
     availableWidth,
-    PADDING_LEFT + PADDING_RIGHT + pointCount * minGroupWidth,
+    padLeft + PADDING_RIGHT + pointCount * minGroupWidth,
   );
-  const plotWidth = chartWidth - PADDING_LEFT - PADDING_RIGHT;
-  const plotHeight = height - PADDING_TOP - PADDING_BOTTOM;
+  const plotWidth = chartWidth - padLeft - PADDING_RIGHT;
+  const plotHeight = height - padTop - PADDING_BOTTOM;
 
   const { min, max, normalized, gridLines } = useMemo(() => {
     const allValues = series.flatMap(s => s.points.map(p => p.value)).filter(v => Number.isFinite(v));
@@ -77,7 +82,7 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
   if (!labels.length) return null;
 
   const groupWidth = pointCount <= 1 ? plotWidth : plotWidth / pointCount;
-  const groupInnerWidth = Math.min(groupWidth * 0.78, 30);
+  const groupInnerWidth = Math.min(groupWidth * 0.78, 30 * scale);
   const barGap = series.length > 1 ? 4 : 0;
   const barWidth =
     series.length > 1
@@ -86,7 +91,7 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
 
   const mapY = (value: number) => {
     const norm = (value - min) / (max - min || 1);
-    return PADDING_TOP + (1 - Math.max(0, Math.min(1, norm))) * plotHeight;
+    return padTop + (1 - Math.max(0, Math.min(1, norm))) * plotHeight;
   };
 
   const summary = series
@@ -106,18 +111,18 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
               return (
                 <React.Fragment key={`grid-${i}`}>
                   <Line
-                    x1={PADDING_LEFT}
+                    x1={padLeft}
                     y1={y}
-                    x2={PADDING_LEFT + plotWidth}
+                    x2={padLeft + plotWidth}
                     y2={y}
                     stroke={Theme.colors.surfaceGrey}
                     strokeWidth={1}
                     strokeDasharray="4 4"
                   />
                   <SvgText
-                    x={PADDING_LEFT - 6}
-                    y={y + 4}
-                    fontSize={12}
+                    x={padLeft - 6}
+                    y={y + 4 * scale}
+                    fontSize={svgFontSize}
                     fill={Theme.colors.textLight}
                     textAnchor="end"
                   >
@@ -127,21 +132,21 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
               );
             })}
             <Line
-              x1={PADDING_LEFT}
-              y1={PADDING_TOP + plotHeight}
-              x2={PADDING_LEFT + plotWidth}
-              y2={PADDING_TOP + plotHeight}
+              x1={padLeft}
+              y1={padTop + plotHeight}
+              x2={padLeft + plotWidth}
+              y2={padTop + plotHeight}
               stroke={Theme.colors.border}
               strokeWidth={1.5}
             />
 
             {Array.from({ length: pointCount }, (_, i) => {
-              const groupX = PADDING_LEFT + i * groupWidth + (groupWidth - groupInnerWidth) / 2;
+              const groupX = padLeft + i * groupWidth + (groupWidth - groupInnerWidth) / 2;
               return normalized.map((s, si) => {
                 const value = s.values[i];
                 if (value == null) return null;
                 const y = mapY(value);
-                const h = Math.max(PADDING_TOP + plotHeight - y, 1);
+                const h = Math.max(padTop + plotHeight - y, 1);
                 const x = groupX + si * (barWidth + barGap);
                 return (
                   <React.Fragment key={`bar-${si}-${i}`}>
@@ -157,7 +162,7 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
                     <SvgText
                       x={x + barWidth / 2}
                       y={y - 6}
-                      fontSize={12}
+                      fontSize={svgFontSize}
                       fontWeight="700"
                       fill={Theme.colors.textDark}
                       textAnchor="middle"
@@ -172,7 +177,7 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
           <View
             style={[
               styles.labels,
-              { width: chartWidth, paddingLeft: PADDING_LEFT, paddingRight: PADDING_RIGHT },
+              { width: chartWidth, paddingLeft: padLeft, paddingRight: PADDING_RIGHT },
             ]}
           >
             {labels.map((d, i) => {

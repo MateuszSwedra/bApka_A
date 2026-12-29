@@ -117,7 +117,7 @@ export function VitalsInsightsCharts({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('caretaker.insights.vitals.glucose')}</Text>
           <NumericLineChart
-            series={[{ points: glucoseSeries, strokeColor: Theme.colors.accentOrange }]}
+            series={[{ points: glucoseSeries, strokeColor: Theme.colors.accentOrangeGraphic }]}
             unit="mg/dL"
             yMin={60}
             yMax={250}
@@ -143,7 +143,7 @@ export function VitalsInsightsCharts({
                 ? [
                     {
                       points: bpSeries.dia,
-                      strokeColor: Theme.colors.accentOrange,
+                      strokeColor: Theme.colors.accentOrangeGraphic,
                       name: t('dependent.metrics.diastolic'),
                     },
                   ]

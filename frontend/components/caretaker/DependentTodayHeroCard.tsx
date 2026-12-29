@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { MoodIcon } from '../mood/MoodIcon';
 import { MOOD_VISUAL, parseMood } from '../../constants/moodVisual';
 
@@ -70,6 +71,8 @@ export function DependentTodayHeroCard({
   overviewLabel,
   emptyDayLabel,
 }: Props) {
+  const { scale, largeText } = useTextScale();
+  const avatarSize = Math.round(56 * Math.min(scale, 1.7));
   const parsedMood = mood ? parseMood(mood) : null;
   const moodVisual = parsedMood ? MOOD_VISUAL[parsedMood] : null;
 
@@ -82,7 +85,13 @@ export function DependentTodayHeroCard({
         <View style={[styles.accentBar, { backgroundColor: accent.solid }]} />
 
         <View style={styles.topRow}>
-          <View style={[styles.avatar, { borderColor: accent.solid, backgroundColor: accent.soft }]}>
+          <View
+            style={[
+              styles.avatar,
+              { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 },
+              { borderColor: accent.solid, backgroundColor: accent.soft },
+            ]}
+          >
             <Text style={[styles.initials, { color: accent.solid }]}>{initials}</Text>
           </View>
           <Text style={styles.greeting}>{greeting}</Text>
@@ -103,7 +112,7 @@ export function DependentTodayHeroCard({
         <Text style={styles.overviewLabel}>{overviewLabel}</Text>
 
         {stats.total > 0 ? (
-          <View style={styles.statsRow}>
+          <View style={[styles.statsRow, largeText && styles.statsRowWrap]}>
             {STAT_CONFIG.map((item, index) => {
               const count = stats[item.field];
               const isActive = count > 0;
@@ -112,6 +121,7 @@ export function DependentTodayHeroCard({
                   key={item.key}
                   style={[
                     styles.statCell,
+                    largeText ? styles.statCellHalf : styles.statCellShared,
                     index < STAT_CONFIG.length - 1 && styles.statCellBorder,
                     isActive && { backgroundColor: item.activeBg },
                   ]}
@@ -129,7 +139,7 @@ export function DependentTodayHeroCard({
                   >
                     {count}
                   </Text>
-                  <Text style={styles.statLabel} numberOfLines={1}>
+                  <Text style={styles.statLabel}>
                     {statLabel(item.key)}
                   </Text>
                 </View>
@@ -179,9 +189,6 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.m,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
     borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
@@ -230,8 +237,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.colors.border,
   },
-  statCell: {
+  statsRowWrap: {
+    flexWrap: 'wrap',
+  },
+  statCellShared: {
     flex: 1,
+  },
+  statCellHalf: {
+    width: '50%',
+  },
+  statCell: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,

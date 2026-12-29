@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Alert, Pressable, Platform } from 'react-native';
+import { View, Text, StyleSheet, Alert, Pressable, Platform , ScrollView } from 'react-native';
 import { LoadingStatus } from '../components/a11y/LoadingStatus';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -10,10 +10,12 @@ import { usersAPI } from '../services/api';
 import * as SecureStore from 'expo-secure-store';
 import { useTranslation } from 'react-i18next';
 import { useScreenBottomPadding } from '../utils/safeAreaInsets';
+import { useTextScale } from '../hooks/useTextScale';
 import { phoneIntactWordsStyle } from '../utils/phoneText';
 
 export default function RoleSelectionScreen() {
   const { t } = useTranslation();
+  const { largeText } = useTextScale();
   const { loginFake, setUserSession } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const bottomPadding = useScreenBottomPadding(Theme.spacing.l);
@@ -57,7 +59,7 @@ export default function RoleSelectionScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: bottomPadding }]}>
+    <ScrollView style={styles.root} contentContainerStyle={[styles.container, { paddingBottom: bottomPadding }]}>
       <View style={styles.header}>
         <MaterialIcons name="account-circle" size={64} color={OnboardingPalette.navy} />
         <Text accessibilityRole="header" style={styles.title}>{t('role.title')}</Text>
@@ -69,7 +71,7 @@ export default function RoleSelectionScreen() {
       ) : (
         <View style={styles.cardsContainer}>
           <Pressable 
-            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+            style={({ pressed }) => [styles.card, largeText && styles.cardStacked, pressed && styles.cardPressed]}
             onPress={() => updateAndNavigate('CARETAKER')}
             accessibilityRole="button"
             accessibilityLabel={`${t('role.caretaker.title')}. ${t('role.caretaker.desc')}`}
@@ -77,15 +79,17 @@ export default function RoleSelectionScreen() {
             <View style={[styles.iconWrapper, { backgroundColor: OnboardingPalette.background }]}>
               <MaterialIcons name="favorite" size={40} color={OnboardingPalette.navy} />
             </View>
-            <View style={styles.cardContent}>
+            <View style={largeText ? styles.cardContentStacked : styles.cardContent}>
               <Text style={styles.cardTitle}>{t('role.caretaker.title')}</Text>
               <Text style={styles.cardDescription}>{t('role.caretaker.desc')}</Text>
             </View>
-            <MaterialIcons name="chevron-right" size={28} color={OnboardingPalette.textSecondary} />
+            {largeText ? null : (
+              <MaterialIcons name="chevron-right" size={28} color={OnboardingPalette.textSecondary} />
+            )}
           </Pressable>
 
           <Pressable 
-            style={({ pressed }) => [styles.card, pressed && styles.cardPressed, styles.cardDependent]}
+            style={({ pressed }) => [styles.card, largeText && styles.cardStacked, pressed && styles.cardPressed, styles.cardDependent]}
             onPress={() => updateAndNavigate('DEPENDENT')}
             accessibilityRole="button"
             accessibilityLabel={`${t('role.dependent.title')}. ${t('role.dependent.desc')}`}
@@ -93,21 +97,27 @@ export default function RoleSelectionScreen() {
             <View style={[styles.iconWrapper, { backgroundColor: OnboardingPalette.background }]}>
               <MaterialIcons name="elderly" size={40} color={OnboardingPalette.orange} />
             </View>
-            <View style={styles.cardContent}>
+            <View style={largeText ? styles.cardContentStacked : styles.cardContent}>
               <Text style={styles.cardTitle}>{t('role.dependent.title')}</Text>
               <Text style={styles.cardDescription}>{t('role.dependent.desc')}</Text>
             </View>
-            <MaterialIcons name="chevron-right" size={28} color={OnboardingPalette.textSecondary} />
+            {largeText ? null : (
+              <MaterialIcons name="chevron-right" size={28} color={OnboardingPalette.textSecondary} />
+            )}
           </Pressable>
         </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
+    backgroundColor: OnboardingPalette.background,
+  },
+  container: {
+    flexGrow: 1,
     padding: Theme.spacing.l,
     backgroundColor: OnboardingPalette.background,
     justifyContent: 'center',
@@ -127,7 +137,6 @@ const styles = StyleSheet.create({
     fontSize: Theme.typography.body,
     color: OnboardingPalette.textPrimary,
     textAlign: 'center',
-    opacity: 0.65,
   },
   cardsContainer: {
     gap: Theme.spacing.l,
@@ -165,6 +174,14 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
+  cardStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: Theme.spacing.s,
+  },
+  cardContentStacked: {
+    width: '100%',
+  },
   cardContent: {
     flex: 1,
     marginLeft: Theme.spacing.m,
@@ -181,6 +198,5 @@ const styles = StyleSheet.create({
     fontSize: Theme.typography.small,
     color: OnboardingPalette.textPrimary,
     lineHeight: 20,
-    opacity: 0.7,
   }
 });

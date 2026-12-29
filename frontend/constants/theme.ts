@@ -10,6 +10,8 @@ export const Theme = {
     accentOrange: '#E9A43D',
     /** Tekst i ikony na jasnym tle — #E9A43D nie spełnia 4.5:1 / 3:1. */
     accentOrangeText: '#8A4B08',
+    /** Linie, kropki i słupki wykresów na jasnym tle — min. 3:1 (WCAG 1.4.11). */
+    accentOrangeGraphic: '#B8690B',
     background: '#FFFFFF',
     surfaceGrey: '#F9F3EF',
     surfaceWhite: '#FFFFFF',

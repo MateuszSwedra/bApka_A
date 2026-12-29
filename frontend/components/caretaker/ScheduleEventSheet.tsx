@@ -151,7 +151,7 @@ export function ScheduleEventSheet({ schedule, label, visible, onClose }: Props)
       >
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
           <View style={styles.headerSpacer} />
-          <Text accessibilityRole="header" style={styles.headerTitle} numberOfLines={1}>
+          <Text accessibilityRole="header" style={styles.headerTitle}>
             {label}
           </Text>
           <Pressable

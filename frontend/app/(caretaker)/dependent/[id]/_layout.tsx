@@ -7,10 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { pickDependentUserId } from '../../../../utils/resolveMedsTargetUserId';
 import { useMeds } from '../../../../context/MedsContext';
+import { ScalableTabBar } from '../../../../components/navigation/ScalableTabBar';
+import { useTextScale } from '../../../../hooks/useTextScale';
 
 export default function DependentTabsLayout() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { scale } = useTextScale();
   const localParams = useLocalSearchParams<{ id?: string }>();
   const globalParams = useGlobalSearchParams<{ id?: string }>();
   const segments = useSegments();
@@ -33,6 +36,7 @@ export default function DependentTabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: Theme.colors.background }}>
       <Tabs
+        tabBar={props => <ScalableTabBar {...props} />}
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: Theme.colors.accentOrangeText,
@@ -40,7 +44,7 @@ export default function DependentTabsLayout() {
           tabBarStyle: {
             borderTopWidth: 1,
             borderTopColor: Theme.colors.border,
-            height: 56 + tabBarBottom,
+            height: Math.round(56 + (scale - 1) * 24) + tabBarBottom,
             paddingBottom: tabBarBottom,
             paddingTop: 8,
             backgroundColor: Theme.colors.background,

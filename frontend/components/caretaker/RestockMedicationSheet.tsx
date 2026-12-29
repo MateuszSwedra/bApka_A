@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -78,6 +79,7 @@ export function RestockMedicationSheet({ treatment, visible, onClose, onSaved }:
           </Pressable>
         </View>
 
+        <ScrollView style={styles.scroll} bounces={false}>
         <Text style={styles.medName}>{treatment.name}</Text>
         <Text style={styles.currentStock}>
           {t('treatment.restock.currentStock', { count: currentStock })}
@@ -107,6 +109,7 @@ export function RestockMedicationSheet({ treatment, visible, onClose, onSaved }:
             <Text style={styles.saveBtnText}>{t('treatment.restock.confirm')}</Text>
           )}
         </Pressable>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -117,7 +120,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(27, 60, 83, 0.35)',
   },
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   sheet: {
+    maxHeight: '90%',
     backgroundColor: Theme.colors.surfaceWhite,
     borderTopLeftRadius: Theme.borderRadius.xlarge,
     borderTopRightRadius: Theme.borderRadius.xlarge,

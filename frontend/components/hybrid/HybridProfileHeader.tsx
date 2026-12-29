@@ -50,11 +50,11 @@ export function HybridProfileHeader({
         <View style={styles.iconSpacer} />
       )}
       <View style={styles.titleWrap}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]} numberOfLines={1}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]}>
           {title?.trim() || t('hybrid.panelTitle')}
         </Text>
         {subtitle ? (
-          <Text style={[styles.subtitle, { color: colors.textLight }]} numberOfLines={1}>
+          <Text style={[styles.subtitle, { color: colors.textLight }]}>
             {subtitle}
           </Text>
         ) : null}

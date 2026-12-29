@@ -76,7 +76,7 @@ export function SeniorNumericStepper({
 
   return (
     <View style={[styles.block, compact && styles.blockCompact]}>
-      <Text style={[styles.label, compact && styles.labelCompact]} numberOfLines={1}>
+      <Text style={[styles.label, compact && styles.labelCompact]}>
         {label}
       </Text>
       <View style={styles.card}>

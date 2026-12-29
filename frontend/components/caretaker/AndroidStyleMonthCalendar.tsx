@@ -38,6 +38,7 @@ import type { ScheduleItem } from '../../context/MedsContext';
 import { getScheduleTreatmentId } from '../../context/MedsContext';
 import { scheduleAppliesToDate, timeToMinutes } from '../../utils/scheduleHelpers';
 import { useBottomSheetDismiss } from '../../hooks/useBottomSheetDismiss';
+import { useTextScale } from '../../hooks/useTextScale';
 
 export type CalendarDepletionAlert = { date: string; inventoryItemName: string; pillsLeft?: number };
 
@@ -93,6 +94,11 @@ export function AndroidStyleMonthCalendar({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isLandscape = width > height && width >= 560;
+  const { scale, largeText } = useTextScale();
+  const baseRowHeight = Math.round(WEEK_ROW_HEIGHT * scale);
+  const minRowHeight = largeText ? Math.round(56 * scale) : MIN_WEEK_ROW_HEIGHT;
+  /** Min. 48 dp — pełny cel dotykowy; więcej, gdy rośnie czcionka. */
+  const landscapeRowMinHeight = Math.round(24 + 24 * scale);
   const [visibleMonth, setVisibleMonth] = useState(() =>
     startOfMonth(parseISO(selectedDate)),
   );
@@ -196,15 +202,15 @@ export function AndroidStyleMonthCalendar({
   const rowCount = weeks.length;
   const gridGaps = CELL_GAP * (rowCount + 1);
   const fittedRowHeight =
-    gridViewportH > 0 ? Math.floor((gridViewportH - gridGaps) / Math.max(rowCount, 1)) : WEEK_ROW_HEIGHT;
-  const needsScroll = gridViewportH > 0 && fittedRowHeight < MIN_WEEK_ROW_HEIGHT;
+    gridViewportH > 0 ? Math.floor((gridViewportH - gridGaps) / Math.max(rowCount, 1)) : baseRowHeight;
+  const needsScroll = gridViewportH > 0 && fittedRowHeight < minRowHeight;
   const weekRowHeight = needsScroll
-    ? WEEK_ROW_HEIGHT
-    : Math.max(MIN_WEEK_ROW_HEIGHT, fittedRowHeight || WEEK_ROW_HEIGHT);
-  const compactRows = weekRowHeight < 68;
+    ? baseRowHeight
+    : Math.max(minRowHeight, fittedRowHeight || baseRowHeight);
+  const compactRows = weekRowHeight < 68 * scale;
   const gridBodyMinHeight = needsScroll
-    ? rowCount * WEEK_ROW_HEIGHT + gridGaps
-    : gridViewportH || rowCount * WEEK_ROW_HEIGHT + gridGaps;
+    ? rowCount * baseRowHeight + gridGaps
+    : gridViewportH || rowCount * baseRowHeight + gridGaps;
 
   const goPrevMonth = () => setVisibleMonth(m => addMonths(m, -1));
   const goNextMonth = () => setVisibleMonth(m => addMonths(m, 1));
@@ -297,6 +303,40 @@ export function AndroidStyleMonthCalendar({
     return tid ? treatments.find(tr => tr.id === tid) : undefined;
   };
 
+  // Przy dużej czcionce banery przewijają się razem z listą dnia, żeby nie zasłaniały planu.
+  const landscapeAlertsNode =
+    selectedDayAlerts.length > 0 ? (
+      <View
+        style={styles.landscapeAlertsWrap}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+      >
+        {selectedDayAlerts.map((alert, idx) => (
+          <View
+            key={`land-alert-${alert.inventoryItemName}-${idx}`}
+            style={styles.landscapeAlertBanner}
+          >
+            <MaterialIcons
+              name="warning-amber"
+              size={16}
+              color={Theme.colors.accentOrangeText}
+              style={styles.landscapeAlertIcon}
+            />
+            <Text style={styles.landscapeAlertText}>
+              {typeof alert.pillsLeft === 'number'
+                ? t('caretaker.calendar.alertLowStockDetail', {
+                    name: alert.inventoryItemName,
+                    count: alert.pillsLeft,
+                  })
+                : t('caretaker.calendar.alertDepletionWithName', {
+                    name: alert.inventoryItemName,
+                  })}
+            </Text>
+          </View>
+        ))}
+      </View>
+    ) : null;
+
   return (
     <View
       style={[
@@ -320,7 +360,12 @@ export function AndroidStyleMonthCalendar({
           accessibilityRole="button"
           accessibilityLabel={t('calendar.pickMonth')}
         >
-          <Text style={[styles.monthTitle, isLandscape && styles.monthTitleLandscape]}>
+          <Text
+            style={[styles.monthTitle, isLandscape && styles.monthTitleLandscape]}
+            {...(largeText
+              ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 }
+              : null)}
+          >
             {monthTitle}
           </Text>
           <MaterialIcons name="arrow-drop-down" size={isLandscape ? 24 : 28} color={Theme.colors.textDark} />
@@ -367,14 +412,18 @@ export function AndroidStyleMonthCalendar({
               ))}
             </View>
 
-            <View
+            <ScrollView
               key={`grid-land-${format(visibleMonth, 'yyyy-MM')}-${gridLayoutEpoch}`}
-              style={styles.landscapeGridBody}
+              style={styles.landscapeGridScroll}
+              contentContainerStyle={styles.landscapeGridBody}
             >
               {weeks.map(week => {
                 const weekKey = format(week[0], 'yyyy-MM-dd');
                 return (
-                  <View key={weekKey} style={styles.landscapeWeekRow}>
+                  <View
+                    key={weekKey}
+                    style={[styles.landscapeWeekRow, { minHeight: landscapeRowMinHeight }]}
+                  >
                     {week.map(day => {
                       const dateStr = format(day, 'yyyy-MM-dd');
                       const isSelected = isSameDay(day, selectedParsed);
@@ -450,7 +499,7 @@ export function AndroidStyleMonthCalendar({
                   </View>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
 
           <View style={styles.landscapeRightPane}>
@@ -481,43 +530,14 @@ export function AndroidStyleMonthCalendar({
               ) : null}
             </View>
 
-            {selectedDayAlerts.length > 0 ? (
-              <View
-                style={styles.landscapeAlertsWrap}
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-              >
-                {selectedDayAlerts.map((alert, idx) => (
-                  <View
-                    key={`land-alert-${alert.inventoryItemName}-${idx}`}
-                    style={styles.landscapeAlertBanner}
-                  >
-                    <MaterialIcons
-                      name="warning-amber"
-                      size={16}
-                      color={Theme.colors.accentOrangeText}
-                      style={styles.landscapeAlertIcon}
-                    />
-                    <Text style={styles.landscapeAlertText}>
-                      {typeof alert.pillsLeft === 'number'
-                        ? t('caretaker.calendar.alertLowStockDetail', {
-                            name: alert.inventoryItemName,
-                            count: alert.pillsLeft,
-                          })
-                        : t('caretaker.calendar.alertDepletionWithName', {
-                            name: alert.inventoryItemName,
-                          })}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+            {!largeText ? landscapeAlertsNode : null}
 
             <ScrollView
               style={styles.landscapeAgendaScroll}
               contentContainerStyle={styles.landscapeAgendaContent}
               showsVerticalScrollIndicator
             >
+              {largeText ? landscapeAlertsNode : null}
               {selectedDaySchedules.length === 0 ? (
                 <Text style={styles.landscapeEmptyText}>{t('calendar.emptyDay')}</Text>
               ) : (
@@ -557,11 +577,11 @@ export function AndroidStyleMonthCalendar({
                       <Text style={styles.landscapeAgendaTime}>{sch.time}</Text>
                       <MaterialIcons name={icon} size={20} color={accent} />
                       <View style={styles.landscapeAgendaBody}>
-                        <Text style={styles.landscapeAgendaName} numberOfLines={1}>
+                        <Text style={styles.landscapeAgendaName}>
                           {label}
                         </Text>
                         {doseText ? (
-                          <Text style={styles.landscapeAgendaDose} numberOfLines={1}>
+                          <Text style={styles.landscapeAgendaDose}>
                             {doseText}
                           </Text>
                         ) : null}
@@ -881,7 +901,7 @@ const styles = StyleSheet.create({
   },
   todayPill: {
     minWidth: 28,
-    height: 28,
+    minHeight: 28,
     borderRadius: 14,
     backgroundColor: Theme.colors.primaryLime,
     borderWidth: 1,
@@ -891,7 +911,7 @@ const styles = StyleSheet.create({
   },
   todayPillCompact: {
     minWidth: 22,
-    height: 22,
+    minHeight: 22,
     borderRadius: 11,
   },
   todayPillText: {
@@ -1012,25 +1032,25 @@ const styles = StyleSheet.create({
   },
   navBtnLandscape: {
     padding: 4,
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: 48,
+    minHeight: 48,
   },
   monthTitleBtnLandscape: {
-    minHeight: 44,
+    minHeight: 48,
   },
   monthTitleLandscape: {
     fontSize: 18,
     fontWeight: '700',
   },
   todayBadgeBtn: {
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: 48,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
   todayBadgeBox: {
     minWidth: 28,
-    height: 26,
+    minHeight: 26,
     borderRadius: 6,
     borderWidth: 1.5,
     borderColor: Theme.colors.textDark,
@@ -1074,12 +1094,15 @@ const styles = StyleSheet.create({
   weekdayTextSunday: {
     color: Theme.colors.accentOrangeText,
   },
-  landscapeGridBody: {
+  landscapeGridScroll: {
     flex: 1,
+  },
+  landscapeGridBody: {
+    flexGrow: 1,
     gap: 2,
   },
   landscapeWeekRow: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: 'row',
     gap: 2,
   },
@@ -1099,7 +1122,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(200, 224, 240, 0.35)',
   },
   landscapeDayNumWrap: {
-    height: 20,
+    minHeight: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1122,7 +1145,7 @@ const styles = StyleSheet.create({
   },
   landscapeTodayPill: {
     minWidth: 20,
-    height: 20,
+    minHeight: 20,
     borderRadius: 6,
     backgroundColor: Theme.colors.primaryLimeDark,
     justifyContent: 'center',
@@ -1168,6 +1191,7 @@ const styles = StyleSheet.create({
   },
   landscapeDayHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: Theme.spacing.xs,
@@ -1193,7 +1217,7 @@ const styles = StyleSheet.create({
   landscapeOpenDayBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 40,
+    minHeight: 48,
     paddingHorizontal: 10,
     borderRadius: Theme.borderRadius.round,
     backgroundColor: Theme.colors.surfaceWhite,

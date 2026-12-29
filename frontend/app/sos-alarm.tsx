@@ -6,6 +6,7 @@ import {
   Pressable,
   Platform,
   Vibration,
+  ScrollView,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -132,7 +133,7 @@ export default function SosAlarmScreen() {
       style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: sosBg }]}
       accessibilityViewIsModal
     >
-      <View style={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <MaterialIcons name="crisis-alert" size={72} color="#FFFFFF" />
         <Text accessibilityRole="header" style={styles.title}>
           {t('sosAlarm.title')}
@@ -140,7 +141,7 @@ export default function SosAlarmScreen() {
         <Text style={styles.name}>{dependentName}</Text>
         <Text style={styles.body}>{bodyText}</Text>
         <Text style={styles.help}>{t('sosAlarm.help')}</Text>
-      </View>
+      </ScrollView>
 
       <Pressable
         style={styles.muteBtn}
@@ -171,8 +172,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 24,
   },
-  content: {
+  scroll: {
     flex: 1,
+  },
+  content: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 16,
@@ -182,6 +186,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: 2,
+    textAlign: 'center',
   },
   name: {
     fontSize: 28,
@@ -231,6 +236,7 @@ const styles = StyleSheet.create({
   dismissText: {
     fontSize: 20,
     fontWeight: '800',
+    textAlign: 'center',
     color: Theme.colors.sosBackground,
   },
 });

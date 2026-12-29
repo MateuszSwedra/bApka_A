@@ -129,10 +129,10 @@ export default function PickActivityScreen() {
                   <MaterialIcons name={vis.icon} size={24} color={vis.accent} />
                 </View>
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
+                  <Text style={styles.rowTitle}>
                     {item.name}
                   </Text>
-                  <Text style={styles.rowSubtitle} numberOfLines={1}>
+                  <Text style={styles.rowSubtitle}>
                     {getTreatmentGroupLabel(item.type)}
                   </Text>
                 </View>
