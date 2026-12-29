@@ -374,7 +374,7 @@ export function AndroidStyleDayView({
                         width,
                         backgroundColor: accent,
                       },
-                      eventPast && styles.timedEventPast,
+                      eventPast && [styles.timedEventPast, { borderColor: accent, borderLeftColor: accent }],
                     ]}
                     onPress={() => {
                       if (eventPast) return;
@@ -382,10 +382,17 @@ export function AndroidStyleDayView({
                     }}
                     disabled={!onEventPress}
                   >
-                    <Text style={styles.timedEventText} numberOfLines={2} ellipsizeMode="tail">
+                    <Text
+                      style={[styles.timedEventText, eventPast && styles.timedEventTextPast]}
+                      numberOfLines={2}
+                      ellipsizeMode="tail"
+                    >
                       {label}
                     </Text>
-                    <Text style={styles.timedEventTime} numberOfLines={1}>
+                    <Text
+                      style={[styles.timedEventTime, eventPast && styles.timedEventTextPast]}
+                      numberOfLines={1}
+                    >
                       {sch.time}
                     </Text>
                   </Pressable>
@@ -579,8 +586,16 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 2,
   },
+  /** Minione aktywności: jasne tło z obramowaniem zamiast przezroczystości, która psuła kontrast. */
   timedEventPast: {
-    opacity: 0.55,
+    backgroundColor: Theme.colors.surfaceGrey,
+    borderWidth: 1,
+    borderLeftWidth: 3,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  timedEventTextPast: {
+    color: Theme.colors.textLight,
   },
   timedEventText: {
     fontSize: Theme.typography.small,
@@ -590,7 +605,7 @@ const styles = StyleSheet.create({
   },
   timedEventTime: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.9)',
+    color: Theme.colors.surfaceWhite,
     marginTop: 2,
     fontWeight: '600',
   },

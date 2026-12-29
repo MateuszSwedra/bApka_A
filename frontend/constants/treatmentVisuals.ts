@@ -11,7 +11,10 @@ export type TreatmentType =
 
 export type TreatmentIconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
-/** Ikona i kolor - do kafelków / wyboru w kalendarzu */
+/**
+ * Ikona i kolor - do kafelków / wyboru w kalendarzu.
+ * Każdy `accent` jest tłem dla białego tekstu, więc musi mieć z bielą min. 4.5:1 (WCAG 1.4.3).
+ */
 export const TREATMENT_VISUAL: Record<
   TreatmentType,
   { icon: TreatmentIconName; accent: string }
@@ -30,11 +33,11 @@ export const TREATMENT_VISUAL: Record<
   },
   EXERCISE: {
     icon: 'directions-run',
-    accent: '#27AE60',
+    accent: '#1E7B45',
   },
   CUSTOM: {
     icon: 'stars',
-    accent: Theme.colors.accentOrange,
+    accent: '#9A5B00',
   },
 };
 

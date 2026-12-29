@@ -1,5 +1,6 @@
 import { Theme } from '../constants/theme';
 import { OnboardingPalette } from '../constants/onboardingTheme';
+import { TREATMENT_TYPE_ORDER, TREATMENT_VISUAL } from '../constants/treatmentVisuals';
 import { contrastRatio } from '../utils/contrast';
 
 describe('WCAG AA contrast tokens', () => {
@@ -19,6 +20,19 @@ describe('WCAG AA contrast tokens', () => {
   it('keeps SOS text at least 4.5:1', () => {
     expect(contrastRatio('#FFFFFF', Theme.colors.sosBackground)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio('#FFFFFF', '#000000')).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(TREATMENT_TYPE_ORDER)('keeps white text on the %s accent at least 4.5:1', (type) => {
+    expect(contrastRatio('#FFFFFF', TREATMENT_VISUAL[type].accent)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps white text on the senior SOS tile at least 4.5:1', () => {
+    expect(contrastRatio('#FFFFFF', '#D32F2F')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps calendar days outside the month and past events at least 4.5:1', () => {
+    expect(contrastRatio(Theme.colors.calendarOutsideDay, Theme.colors.calendarCanvas)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(Theme.colors.textLight, Theme.colors.surfaceGrey)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps high-contrast body text at AAA 7:1', () => {

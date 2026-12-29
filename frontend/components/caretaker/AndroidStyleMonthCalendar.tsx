@@ -25,10 +25,15 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
+import { enUS, pl } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from 'expo-router';
 import { Theme } from '../../constants/theme';
-import { TREATMENT_VISUAL, type TreatmentType } from '../../constants/treatmentVisuals';
+import {
+  TREATMENT_VISUAL,
+  type TreatmentIconName,
+  type TreatmentType,
+} from '../../constants/treatmentVisuals';
 import type { ScheduleItem } from '../../context/MedsContext';
 import { getScheduleTreatmentId } from '../../context/MedsContext';
 import { scheduleAppliesToDate, timeToMinutes } from '../../utils/scheduleHelpers';
@@ -41,6 +46,10 @@ type DayChip = {
   label: string;
   color: string;
   textColor: string;
+  /** Typ wpisu rozpoznawalny bez koloru (WCAG 1.4.1). */
+  icon: TreatmentIconName;
+  /** Pełny opis wpisu dla czytnika ekranu. */
+  a11yText: string;
   kind: 'schedule' | 'alert';
 };
 
@@ -79,7 +88,8 @@ export function AndroidStyleMonthCalendar({
   depletionAlerts,
   labelForSchedule,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language.startsWith('pl') ? pl : enUS;
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isLandscape = width > height && width >= 560;
@@ -144,6 +154,11 @@ export function AndroidStyleMonthCalendar({
         label: t('caretaker.calendar.alertLowStock'),
         color: Theme.colors.accentOrangeText,
         textColor: Theme.colors.surfaceWhite,
+        icon: 'warning-amber',
+        a11yText: depletionAlerts
+          .filter(a => a.date === alert.date)
+          .map(a => t('caretaker.calendar.alertDepletionWithName', { name: a.inventoryItemName }))
+          .join(', '),
         kind: 'alert',
       });
     });
@@ -156,18 +171,19 @@ export function AndroidStyleMonthCalendar({
       const dateStr = format(day, 'yyyy-MM-dd');
       schedules
         .filter(s => scheduleAppliesToDate(s, dateStr))
+        .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time))
         .forEach(sch => {
           const tid = getScheduleTreatmentId(sch);
           const treatmentType = treatments.find(tr => tr.id === tid)?.type;
-          const accent =
-            treatmentType && TREATMENT_VISUAL[treatmentType]
-              ? TREATMENT_VISUAL[treatmentType].accent
-              : Theme.colors.primaryLimeDark;
+          const visual = treatmentType ? TREATMENT_VISUAL[treatmentType] : undefined;
+          const label = labelForSchedule(sch);
           push(dateStr, {
             id: sch.id,
-            label: labelForSchedule(sch),
-            color: accent,
+            label,
+            color: visual?.accent ?? Theme.colors.primaryLimeDark,
             textColor: Theme.colors.surfaceWhite,
+            icon: visual?.icon ?? 'event',
+            a11yText: `${sch.time} ${label}`,
             kind: 'schedule',
           });
         });
@@ -268,6 +284,14 @@ export function AndroidStyleMonthCalendar({
     }
   };
 
+  /** Np. „wtorek, 29 grudnia, Dzisiaj, Kończy się lek: Acard, 20:35 Acard”. */
+  const dayA11yLabel = (day: Date, chips: DayChip[]) =>
+    [
+      format(day, 'EEEE, d MMMM', { locale: dateLocale }),
+      ...(isToday(day) ? [t('calendar.today')] : []),
+      ...(chips.length > 0 ? chips.map(chip => chip.a11yText) : [t('calendar.emptyDay')]),
+    ].join(', ');
+
   const resolveTreatment = (sch: ScheduleItem) => {
     const tid = getScheduleTreatmentId(sch);
     return tid ? treatments.find(tr => tr.id === tid) : undefined;
@@ -358,17 +382,18 @@ export function AndroidStyleMonthCalendar({
                       const inCurrentMonth = isSameMonth(day, visibleMonth);
                       const isSunday = day.getDay() === 0;
                       const chips = chipsByDate.get(dateStr) ?? [];
-                      const visibleBars = chips.slice(0, MAX_LANDSCAPE_BARS);
+                      const visibleBars =
+                        chips.length > MAX_LANDSCAPE_BARS
+                          ? chips.slice(0, MAX_LANDSCAPE_BARS - 1)
+                          : chips;
+                      const extraBars = chips.length - visibleBars.length;
 
                       return (
                         <Pressable
                           key={dateStr}
                           accessibilityRole="button"
                           onPress={() => handleDayPress(day, dateStr)}
-                          accessibilityLabel={t('calendar.dayA11y', {
-                            day: format(day, 'd'),
-                            status: format(day, 'EEEE'),
-                          })}
+                          accessibilityLabel={dayA11yLabel(day, chips)}
                           accessibilityState={{ selected: isSelected }}
                           style={[
                             styles.landscapeDayCell,
@@ -402,11 +427,22 @@ export function AndroidStyleMonthCalendar({
                                 key={bar.id}
                                 style={[
                                   styles.landscapeEventBar,
-                                  { backgroundColor: bar.color },
+                                  { backgroundColor: bar.color, borderColor: bar.color },
                                   !inCurrentMonth && styles.landscapeEventBarOutside,
                                 ]}
-                              />
+                              >
+                                <MaterialIcons
+                                  name={bar.icon}
+                                  size={11}
+                                  color={inCurrentMonth ? bar.textColor : bar.color}
+                                />
+                              </View>
                             ))}
+                            {extraBars > 0 ? (
+                              <Text style={styles.landscapeMoreEvents}>
+                                {t('calendar.moreEvents', { count: extraBars })}
+                              </Text>
+                            ) : null}
                           </View>
                         </Pressable>
                       );
@@ -598,7 +634,7 @@ export function AndroidStyleMonthCalendar({
                             isSelected && styles.dayCellSelected,
                           ]}
                           onPress={() => handleDayPress(day, dateStr)}
-                          accessibilityLabel={t('calendar.dayA11y', { day: format(day, 'd'), status: format(day, 'EEEE') })}
+                          accessibilityLabel={dayA11yLabel(day, chips)}
                           accessibilityState={{ selected: isSelected }}
                         >
                           <View style={styles.dayNumberWrap}>
@@ -1077,7 +1113,8 @@ const styles = StyleSheet.create({
     color: Theme.colors.accentOrangeText,
   },
   landscapeDayNumberOutside: {
-    opacity: 0.4,
+    color: Theme.colors.calendarOutsideDay,
+    fontWeight: '400',
   },
   landscapeDayNumberSelected: {
     fontWeight: '800',
@@ -1102,14 +1139,26 @@ const styles = StyleSheet.create({
     width: '88%',
     marginTop: 2,
     gap: 2,
-    alignItems: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   landscapeEventBar: {
-    height: 4,
-    borderRadius: 2,
+    flex: 1,
+    height: 14,
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  /** Dni spoza miesiąca: sam kontur zamiast przezroczystości, żeby ikona zachowała kontrast. */
   landscapeEventBarOutside: {
-    opacity: 0.4,
+    backgroundColor: 'transparent',
+  },
+  landscapeMoreEvents: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '700',
+    color: Theme.colors.textDark,
   },
   landscapeRightPane: {
     flex: 0.95,

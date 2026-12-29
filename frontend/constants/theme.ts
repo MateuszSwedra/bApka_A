@@ -31,6 +31,8 @@ export const Theme = {
     calendarCanvas: '#F7F6F4',
     /** Kafelek dnia - beż (spójny z surfaceGrey). */
     calendarCell: '#F9F3EF',
+    /** Numery dni spoza miesiąca — jaśniejsze, ale nadal min. 4.5:1 na calendarCanvas. */
+    calendarOutsideDay: '#5A6F7E',
   },
   typography: {
     huge: 48,

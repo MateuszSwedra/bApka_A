@@ -17,7 +17,11 @@ import { debugLog } from '../../../utils/debugLog';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../../constants/theme';
 import { useMeds } from '../../../context/MedsContext';
-import { TreatmentType } from '../../../constants/treatmentVisuals';
+import {
+  TREATMENT_TYPE_ORDER,
+  TREATMENT_VISUAL,
+  type TreatmentType,
+} from '../../../constants/treatmentVisuals';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getScreenBottomPadding } from '../../../utils/safeAreaInsets';
@@ -49,33 +53,8 @@ interface TypeOption {
   hint: string;
 }
 
-const TYPE_OPTION_META: Omit<TypeOption, 'label' | 'defaultName' | 'hint'>[] = [
-  {
-    type: 'MEDICATION',
-    icon: 'medication',
-    accent: Theme.colors.primaryLimeDark,
-  },
-  {
-    type: 'BLOOD_SUGAR',
-    icon: 'water-drop',
-    accent: '#C0392B',
-  },
-  {
-    type: 'BLOOD_PRESSURE',
-    icon: 'monitor-heart',
-    accent: '#8E44AD',
-  },
-  {
-    type: 'EXERCISE',
-    icon: 'directions-run',
-    accent: '#27AE60',
-  },
-  {
-    type: 'CUSTOM',
-    icon: 'stars',
-    accent: Theme.colors.accentOrange,
-  },
-];
+const TYPE_OPTION_META: Omit<TypeOption, 'label' | 'defaultName' | 'hint'>[] =
+  TREATMENT_TYPE_ORDER.map(type => ({ type, ...TREATMENT_VISUAL[type] }));
 
 export default function AddTreatmentScreen() {
   const { t } = useTranslation();

@@ -514,7 +514,7 @@ export default function DependentDashboard() {
             <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
               {t('dependent.sosTitle')}
             </Text>
-            <Text style={[styles.tileLine1, { color: '#FFEBEE' }]} {...phoneIntactWordsTextProps()}>
+            <Text style={[styles.tileLine1, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
               {t('dependent.home.sosSub')}
             </Text>
           </View>
