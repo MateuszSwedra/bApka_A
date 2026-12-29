@@ -23,6 +23,7 @@ import {
   OnboardingGradient,
 } from '../constants/onboardingTheme';
 import { useAuth } from '../context/AuthContext';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { promptFullScreenIntentIfNeeded, needsFullScreenIntentPrompt, openFullScreenIntentSettings } from '../services/fullScreenIntentPermission';
 import { requestPermissionAndSyncPushToken, syncPushTokenWithBackend } from '../services/registerPushToken';
@@ -60,6 +61,7 @@ async function finishOnboardingAfterNotifications(role: Role) {
 
 export default function NotificationScreen() {
   const { t } = useTranslation();
+  const reduceMotion = useReduceMotion();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const fsiOnly = focus === 'fsi';
   const { userRole } = useAuth();
@@ -106,6 +108,10 @@ export default function NotificationScreen() {
   };
 
   const playExitCoverThenNavigate = () => {
+    if (reduceMotion) {
+      void finishToApp();
+      return;
+    }
     setExitCover(true);
     scaleCover.setValue(0.02);
     Animated.sequence([
@@ -180,7 +186,7 @@ export default function NotificationScreen() {
             accessibilityIgnoresInvertColors
           />
 
-          <Text style={styles.title}>
+          <Text accessibilityRole="header" style={styles.title}>
             {fsiOnly
               ? t('notification.fsiTitle')
               : isCaretaker
@@ -199,6 +205,8 @@ export default function NotificationScreen() {
             <Pressable
               onPress={() => void handleAllow()}
               disabled={isInteractionLocked}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isInteractionLocked }}
               style={({ pressed }) => [
                 styles.ctaPressable,
                 pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },

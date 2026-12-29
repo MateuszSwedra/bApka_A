@@ -18,7 +18,7 @@ export default function HybridTabsLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.accentOrange,
+          tabBarActiveTintColor: colors.accentOrangeText,
           tabBarInactiveTintColor: colors.textLight,
           tabBarStyle: {
             borderTopWidth: 1,
@@ -30,7 +30,7 @@ export default function HybridTabsLayout() {
             elevation: 0,
           },
           tabBarLabelStyle: {
-            fontSize: Theme.typography.small,
+            fontSize: Theme.typography.caption,
             fontWeight: '600',
           },
         }}

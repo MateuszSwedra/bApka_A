@@ -89,8 +89,15 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
     return PADDING_TOP + (1 - Math.max(0, Math.min(1, norm))) * plotHeight;
   };
 
+  const summary = series
+    .map((s) => {
+      const vals = s.points.map((p) => `${p.label}: ${p.value}${unit ? ` ${unit}` : ''}`).join(', ');
+      return `${s.name ?? ''} ${vals}`.trim();
+    })
+    .join('. ');
+
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} accessible accessibilityLabel={summary}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View>
           <Svg width={chartWidth} height={height}>
@@ -110,7 +117,7 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
                   <SvgText
                     x={PADDING_LEFT - 6}
                     y={y + 4}
-                    fontSize={10}
+                    fontSize={12}
                     fill={Theme.colors.textLight}
                     textAnchor="end"
                   >
@@ -150,7 +157,7 @@ export function NumericLineChart({ series, height = 240, unit, yMin, yMax }: Pro
                     <SvgText
                       x={x + barWidth / 2}
                       y={y - 6}
-                      fontSize={10}
+                      fontSize={12}
                       fontWeight="700"
                       fill={Theme.colors.textDark}
                       textAnchor="middle"
@@ -209,11 +216,11 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     marginRight: 2,
     marginTop: 2,
-    fontSize: 10,
+    fontSize: 12,
     color: Theme.colors.textLight,
   },
   labels: { flexDirection: 'row', marginTop: 4 },
-  label: { fontSize: 10, color: Theme.colors.textLight },
+  label: { fontSize: 12, color: Theme.colors.textLight },
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Theme.spacing.m, marginTop: Theme.spacing.s },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendSwatch: { width: 10, height: 10, borderRadius: 2 },

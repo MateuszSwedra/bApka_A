@@ -29,7 +29,7 @@ const STAT_CONFIG = [
     key: 'late',
     field: 'late' as const,
     icon: 'schedule',
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     activeBg: Theme.colors.surfaceSoftOrange,
   },
   {
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   statLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: Theme.colors.textLight,
     textAlign: 'center',

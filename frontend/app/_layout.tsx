@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../context/AuthContext';
 import { MedsProvider } from '../context/MedsContext';
+import { DependentDisplayProvider } from '../context/DependentDisplayContext';
 import { GoogleWebRedirectHandler } from '../components/auth/GoogleWebRedirectHandler';
 import {
   ensureSosAlarmChannel,
@@ -19,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { getStoredRole } from '../services/sessionStorage';
 import { enforcePushPermissionsOnResume } from '../services/pushPermissionGuard';
 import { useTranslation } from 'react-i18next';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { parseSosPayload, presentSosAlarm } from '../services/presentSosAlarm';
 import { routeIncomingPush } from '../services/incomingPushRouter';
 import * as SystemUI from 'expo-system-ui';
@@ -116,8 +118,59 @@ function PushPermissionGuard() {
   return null;
 }
 
+function RootStack() {
+  const reduceMotion = useReduceMotion();
+  const motion = reduceMotion ? 'none' : 'slide_from_right';
+  const fade = reduceMotion ? 'none' : 'fade';
+
+  return (
+      <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'none' : 'default' }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" options={{ animation: fade }} />
+        <Stack.Screen name="consents" options={{ animation: motion }} />
+        <Stack.Screen name="legal-terms" options={{ animation: motion }} />
+        <Stack.Screen name="legal-privacy" options={{ animation: motion }} />
+        <Stack.Screen
+          name="legal-account-deletion"
+          options={{ animation: motion }}
+        />
+        <Stack.Screen name="login" options={{ animation: motion }} />
+        <Stack.Screen
+          name="oauthredirect"
+          options={{ animation: fade, headerShown: false }}
+        />
+        <Stack.Screen
+          name="onboarding-name"
+          options={{ animation: motion }}
+        />
+        <Stack.Screen name="role-selection" />
+        <Stack.Screen
+          name="profile-ready"
+          options={{ animation: motion }}
+        />
+        <Stack.Screen
+          name="notification"
+          options={{ animation: motion }}
+        />
+        <Stack.Screen name="senior-type" />
+        <Stack.Screen name="enter-pin" />
+        <Stack.Screen name="notification-sound-settings" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="sos-alarm"
+          options={{ animation: fade, presentation: 'fullScreenModal', gestureEnabled: false }}
+        />
+        <Stack.Screen name="(caretaker)" />
+        <Stack.Screen name="(dependent)" />
+        <Stack.Screen name="(hybrid)" />
+      </Stack>
+  );
+}
+
 export default function RootLayout() {
   useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.title = 'bApka';
+    }
     if (Platform.OS === 'android') {
       void SystemUI.setBackgroundColorAsync(ANDROID_NAV_BAR_COLOR);
     } else {
@@ -134,50 +187,14 @@ export default function RootLayout() {
       }}
     >
       <AuthProvider>
+      <DependentDisplayProvider>
       <MedsProvider>
       <GoogleWebRedirectHandler />
       <PushPermissionGuard />
       <SosAlarmBootstrap />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
-        <Stack.Screen name="consents" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="legal-terms" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="legal-privacy" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen
-          name="legal-account-deletion"
-          options={{ animation: 'slide_from_right' }}
-        />
-        <Stack.Screen name="login" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen
-          name="oauthredirect"
-          options={{ animation: 'fade', headerShown: false }}
-        />
-        <Stack.Screen
-          name="onboarding-name"
-          options={{ animation: 'slide_from_right' }}
-        />
-        <Stack.Screen name="role-selection" />
-        <Stack.Screen
-          name="profile-ready"
-          options={{ animation: 'slide_from_right' }}
-        />
-        <Stack.Screen
-          name="notification"
-          options={{ animation: 'slide_from_right' }}
-        />
-        <Stack.Screen name="senior-type" />
-        <Stack.Screen name="enter-pin" />
-        <Stack.Screen name="notification-sound-settings" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="sos-alarm"
-          options={{ animation: 'fade', presentation: 'fullScreenModal', gestureEnabled: false }}
-        />
-        <Stack.Screen name="(caretaker)" />
-        <Stack.Screen name="(dependent)" />
-        <Stack.Screen name="(hybrid)" />
-      </Stack>
+      <RootStack />
       </MedsProvider>
+      </DependentDisplayProvider>
     </AuthProvider>
     </GestureHandlerRootView>
     </SafeAreaProvider>

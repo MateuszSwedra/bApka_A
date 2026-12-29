@@ -86,6 +86,7 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordRepeat, setShowPasswordRepeat] = useState(false);
   const [loading, setLoading] = useState<'idle' | 'login' | 'register'>('idle');
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const { setUserSession, userRole, isReady } = useAuth();
   const isBusy = loading !== 'idle';
   const bottomPadding = useScreenBottomPadding(Theme.spacing.l);
@@ -166,12 +167,12 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     const issue = getLoginFieldIssue(email, password);
     if (issue) {
-      showAlert(
-        t('common.error'),
+      setFieldError(
         issue === 'empty' ? t('auth.validationEmailPassword') : authIssueMessage(t, issue),
       );
       return;
     }
+    setFieldError(null);
 
     setLoading('login');
     try {
@@ -198,9 +199,10 @@ export default function LoginScreen() {
   const handleRegister = async () => {
     const issue = getRegisterFieldIssue(email, password, passwordRepeat);
     if (issue) {
-      showAlert(t('common.error'), authIssueMessage(t, issue));
+      setFieldError(authIssueMessage(t, issue));
       return;
     }
+    setFieldError(null);
 
     setLoading('register');
     try {
@@ -239,6 +241,10 @@ export default function LoginScreen() {
       maxLength?: number;
     },
   ) => (
+    <View style={styles.fieldBlock}>
+      <Text style={styles.fieldLabel}>
+        {placeholder} ({t('common.required')})
+      </Text>
     <View style={styles.field}>
       <MaterialCommunityIcons
         name={icon}
@@ -249,8 +255,12 @@ export default function LoginScreen() {
       <TextInput
         style={styles.input}
         placeholder={placeholder}
+        accessibilityLabel={`${placeholder}. ${t('common.required')}`}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(text) => {
+          setFieldError(null);
+          onChangeText(text);
+        }}
         maxLength={options?.maxLength}
         secureTextEntry={options?.secure && !options?.visible}
         keyboardType={options?.keyboard ?? 'default'}
@@ -276,7 +286,7 @@ export default function LoginScreen() {
               : 'none'
         }
         importantForAutofill={options?.secure ? 'yes' : 'no'}
-        placeholderTextColor={OnboardingPalette.textSecondary}
+        placeholderTextColor={OnboardingPalette.placeholder}
       />
       {options?.secure && options.onToggleVisible ? (
         <Pressable
@@ -294,6 +304,7 @@ export default function LoginScreen() {
           />
         </Pressable>
       ) : null}
+    </View>
     </View>
   );
 
@@ -325,18 +336,20 @@ export default function LoginScreen() {
       )}
 
       {mode !== 'pick' && (
-        <Pressable
-          onPress={goPick}
-          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <MaterialCommunityIcons
-            name="chevron-left"
-            size={28}
-            color={OnboardingPalette.surface}
-          />
-        </Pressable>
+        <View style={styles.backRow}>
+          <Pressable
+            onPress={goPick}
+            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+          >
+            <MaterialCommunityIcons
+              name="chevron-left"
+              size={28}
+              color={OnboardingPalette.surface}
+            />
+          </Pressable>
+        </View>
       )}
 
       <ScrollView
@@ -375,13 +388,15 @@ export default function LoginScreen() {
             </View>
 
             <Text style={styles.brand}>{t('brand.name')}</Text>
-            <Text style={styles.titlePick}>{t('auth.pick.title')}</Text>
+            <Text accessibilityRole="header" style={styles.titlePick}>{t('auth.pick.title')}</Text>
             <Text style={styles.subtitlePick}>{t('auth.pick.subtitle')}</Text>
 
             <View style={styles.pickActions}>
               <View style={styles.ctaShadowWrap}>
                 <Pressable
                   onPress={goRegister}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('auth.pick.register')}
                   style={({ pressed }) => [
                     styles.ctaPressable,
                     pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
@@ -406,6 +421,8 @@ export default function LoginScreen() {
 
               <Pressable
                 onPress={goSignIn}
+                accessibilityRole="button"
+                accessibilityLabel={t('auth.pick.signIn')}
                 style={({ pressed }) => [
                   styles.outlineCta,
                   pressed && { opacity: 0.88 },
@@ -425,8 +442,13 @@ export default function LoginScreen() {
 
         {mode === 'register' && (
           <View style={styles.formColumn}>
-            <Text style={styles.formTitle}>{t('auth.register.title')}</Text>
+            <Text accessibilityRole="header" style={styles.formTitle}>{t('auth.register.title')}</Text>
             <Text style={styles.formHint}>{t('auth.register.hint')}</Text>
+            {fieldError ? (
+              <Text style={styles.inlineError} accessibilityLiveRegion="polite">
+                {fieldError}
+              </Text>
+            ) : null}
 
             <View style={styles.formCard}>
               {renderField('email-outline', t('auth.fieldEmail'), email, setEmail, {
@@ -459,6 +481,9 @@ export default function LoginScreen() {
               <Pressable
                 onPress={() => void handleRegister()}
                 disabled={isBusy}
+                accessibilityRole="button"
+                accessibilityLabel={t('auth.ctaRegister')}
+                accessibilityState={{ disabled: isBusy, busy: loading === 'register' }}
                 style={({ pressed }) => [
                   styles.ctaPressable,
                   pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
@@ -478,7 +503,12 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            <Pressable onPress={goSignIn} style={styles.switchModeLink}>
+            <Pressable
+              onPress={goSignIn}
+              style={styles.switchModeLink}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('auth.hasAccount')} ${t('auth.pick.signIn')}`}
+            >
               <Text style={styles.switchModeText}>
                 {t('auth.hasAccount')}{' '}
                 <Text style={styles.switchModeBold}>{t('auth.pick.signIn')}</Text>
@@ -496,8 +526,13 @@ export default function LoginScreen() {
                 contentFit="contain"
               />
             </View>
-            <Text style={styles.formTitle}>{t('auth.signIn.title')}</Text>
+            <Text accessibilityRole="header" style={styles.formTitle}>{t('auth.signIn.title')}</Text>
             <Text style={styles.formHint}>{t('auth.signIn.hint')}</Text>
+            {fieldError ? (
+              <Text style={styles.inlineError} accessibilityLiveRegion="polite">
+                {fieldError}
+              </Text>
+            ) : null}
 
             <View style={styles.formCard}>
               {renderField('email-outline', t('auth.fieldEmail'), email, setEmail, {
@@ -516,6 +551,9 @@ export default function LoginScreen() {
               <Pressable
                 onPress={() => void handleLogin()}
                 disabled={isBusy}
+                accessibilityRole="button"
+                accessibilityLabel={t('auth.ctaLogin')}
+                accessibilityState={{ disabled: isBusy, busy: loading === 'login' }}
                 style={({ pressed }) => [
                   styles.ctaPressable,
                   pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
@@ -541,7 +579,12 @@ export default function LoginScreen() {
               loading={loading === 'login'}
             />
 
-            <Pressable onPress={goRegister} style={styles.switchModeLink}>
+            <Pressable
+              onPress={goRegister}
+              style={styles.switchModeLink}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('auth.noAccount')} ${t('auth.pick.register')}`}
+            >
               <Text style={styles.switchModeText}>
                 {t('auth.noAccount')}{' '}
                 <Text style={styles.switchModeBold}>{t('auth.pick.register')}</Text>
@@ -585,13 +628,15 @@ const styles = StyleSheet.create({
     borderRadius: Theme.borderRadius.large,
     backgroundColor: 'transparent',
   },
-  backBtn: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 52 : 36,
-    left: 16,
+  backRow: {
+    paddingTop: Platform.OS === 'ios' ? 52 : 16,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
     zIndex: 10,
-    width: 44,
-    height: 44,
+  },
+  backBtn: {
+    width: 48,
+    height: 48,
     borderRadius: 22,
     backgroundColor: OnboardingPalette.primaryDark,
     alignItems: 'center',
@@ -622,7 +667,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   scrollRegister: {
-    paddingTop: Platform.OS === 'ios' ? 88 : 76,
+    paddingTop: 12,
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -630,7 +675,7 @@ const styles = StyleSheet.create({
     paddingBottom: Math.max(48, SCREEN_H * 0.14),
   },
   scrollFormCentered: {
-    paddingTop: Platform.OS === 'ios' ? 88 : 76,
+    paddingTop: 12,
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -717,6 +762,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: OnboardingPalette.textPrimary,
     textAlign: 'center',
+    paddingHorizontal: 8,
     marginBottom: 8,
     textShadowColor: 'rgba(249, 243, 239, 0.9)',
     textShadowOffset: { width: 0, height: 0 },
@@ -729,7 +775,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 22,
     paddingHorizontal: 8,
-    opacity: 0.85,
     textShadowColor: 'rgba(249, 243, 239, 0.95)',
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 6,
@@ -747,14 +792,31 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 4,
   },
+  fieldBlock: {
+    width: '100%',
+    marginBottom: 12,
+  },
+  fieldLabel: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: OnboardingPalette.textPrimary,
+    marginBottom: 6,
+  },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: OnboardingPalette.background,
     borderRadius: Theme.borderRadius.medium,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: OnboardingPalette.border,
     paddingHorizontal: 14,
+    minHeight: 48,
+  },
+  inlineError: {
+    color: '#7F1D1D',
+    fontWeight: '700',
+    fontSize: 15,
+    textAlign: 'center',
     marginBottom: 12,
   },
   fieldIcon: {
@@ -767,7 +829,10 @@ const styles = StyleSheet.create({
     color: OnboardingPalette.textPrimary,
   },
   passwordToggle: {
-    padding: 6,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginLeft: 4,
   },
   ctaShadowWrap: {
@@ -815,6 +880,8 @@ const styles = StyleSheet.create({
   },
   switchModeLink: {
     alignSelf: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 10,
   },
   switchModeText: {

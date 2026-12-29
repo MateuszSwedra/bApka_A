@@ -6,9 +6,10 @@ import {
   TextInput,
   Platform,
   Alert,
-  ActivityIndicator,
   BackHandler,
   Pressable,
+  KeyboardAvoidingView,
+  ScrollView,
 } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -23,6 +24,8 @@ import { resolvePostAuthRoute, type MeProfile } from '../services/postAuthRoutin
 import { useTranslation } from 'react-i18next';
 import { useScreenBottomPadding } from '../utils/safeAreaInsets';
 import { phoneIntactWordsTextProps } from '../utils/phoneText';
+import { useDependentDisplay } from '../context/DependentDisplayContext';
+import { LoadingStatus } from '../components/a11y/LoadingStatus';
 
 const showAlert = (title: string, message: string) => {
   if (Platform.OS === 'web') {
@@ -38,6 +41,8 @@ export default function EnterPinScreen() {
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const bottomPadding = useScreenBottomPadding(Theme.spacing.l);
+  const { colors, highContrast } = useDependentDisplay();
+  const [pinError, setPinError] = useState<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -48,9 +53,10 @@ export default function EnterPinScreen() {
   const handlePair = async () => {
     const digits = normalizePinInput(pin);
     if (digits.length !== 6) {
-      showAlert(t('common.error'), t('pairing.validationLength'));
+      setPinError(t('pairing.validationLength'));
       return;
     }
+    setPinError(null);
 
     setIsLoading(true);
     try {
@@ -77,6 +83,7 @@ export default function EnterPinScreen() {
       const destination = await resolvePostAuthRoute(me, { storedRole: 'DEPENDENT' });
       router.replace(destination as Parameters<typeof router.replace>[0]);
     } catch {
+      setPinError(t('pairing.alertInvalidPin'));
       showAlert(t('pairing.alertErrorTitle'), t('pairing.alertInvalidPin'));
     } finally {
       setIsLoading(false);
@@ -89,48 +96,77 @@ export default function EnterPinScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: bottomPadding }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingBottom: bottomPadding, backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={styles.topBar}>
         <Pressable
           onPress={() => void handleLogout()}
-          style={({ pressed }) => [styles.logoutBtn, pressed && styles.logoutBtnPressed]}
+          style={({ pressed }) => [styles.logoutBtn, pressed && styles.logoutBtnPressed, { borderColor: colors.border }]}
           accessibilityRole="button"
           accessibilityLabel={t('hybrid.logout')}
         >
-          <MaterialIcons name="logout" size={22} color={Theme.colors.textLight} />
-          <Text style={styles.logoutText} {...phoneIntactWordsTextProps()}>
+          <MaterialIcons name="logout" size={22} color={colors.textDark} />
+          <Text style={[styles.logoutText, { color: colors.textDark }]} {...phoneIntactWordsTextProps()}>
             {t('hybrid.logout')}
           </Text>
         </Pressable>
       </View>
 
-      <View style={styles.body}>
-      <MaterialIcons name="dialpad" size={64} color={Theme.colors.primaryLimeDark} style={styles.icon} />
-      <Text style={styles.title}>{t('pairing.enterPin.title')}</Text>
-      <Text style={styles.subtitle}>{t('pairing.enterPin.subtitle')}</Text>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <MaterialIcons name="dialpad" size={64} color={colors.primaryLimeDark} style={styles.icon} />
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]}>{t('pairing.enterPin.title')}</Text>
+      <Text style={[styles.subtitle, { color: colors.textLight }]}>{t('pairing.enterPin.subtitle')}</Text>
+      <Text style={[styles.help, { color: colors.textDark }]}>{t('pairing.pinHelp')}</Text>
 
       <View style={styles.inputContainer}>
+        <Text style={[styles.pinLabel, { color: colors.textDark }]}>{t('pairing.pinLabel')}</Text>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              color: colors.primaryLimeDark,
+              borderColor: highContrast ? '#000000' : colors.primaryLimeDark,
+              backgroundColor: colors.surfaceWhite,
+            },
+          ]}
           placeholder={t('pairing.pinPlaceholder')}
+          placeholderTextColor={colors.placeholder}
+          accessibilityLabel={t('pairing.pinLabel')}
           value={pin}
-          onChangeText={text => setPin(normalizePinInput(text))}
+          onChangeText={text => {
+            setPinError(null);
+            setPin(normalizePinInput(text));
+          }}
           keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          maxLength={6}
           editable={!isLoading}
           textAlign="center"
           autoFocus
         />
+        {pinError ? (
+          <Text style={styles.pinError} accessibilityLiveRegion="polite">
+            {pinError}
+          </Text>
+        ) : null}
       </View>
 
       {isLoading ? (
-        <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} style={styles.loader} />
+        <LoadingStatus
+          label={t('common.loading')}
+          color={colors.primaryLimeDark}
+          style={styles.loader}
+        />
       ) : (
         <View style={styles.actions}>
           <HugeButton title={t('pairing.ctaConnect')} onPress={() => void handlePair()} style={styles.button} />
         </View>
       )}
-      </View>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -149,6 +185,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: 48,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: Theme.borderRadius.round,
@@ -160,12 +197,12 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   logoutText: {
-    fontSize: Theme.typography.small,
+    fontSize: Theme.typography.body,
     fontWeight: '700',
     color: Theme.colors.textLight,
   },
   body: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
   },
   icon: {
@@ -183,8 +220,25 @@ const styles = StyleSheet.create({
     fontSize: Theme.typography.body,
     textAlign: 'center',
     color: Theme.colors.textLight,
-    marginBottom: Theme.spacing.xxl,
+    marginBottom: Theme.spacing.m,
     lineHeight: 22,
+  },
+  help: {
+    fontSize: Theme.typography.body,
+    textAlign: 'center',
+    marginBottom: Theme.spacing.l,
+    lineHeight: 22,
+  },
+  pinLabel: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: Theme.spacing.s,
+  },
+  pinError: {
+    marginTop: Theme.spacing.s,
+    color: '#7F1D1D',
+    fontWeight: '700',
+    textAlign: 'center',
   },
   inputContainer: {
     marginBottom: Theme.spacing.xxl,

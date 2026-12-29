@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { useTranslation } from 'react-i18next';
 import { OnboardingPalette } from '../constants/onboardingTheme';
+import { LoadingStatus } from '../components/a11y/LoadingStatus';
 
 WebBrowser.maybeCompleteAuthSession();
 
 export default function OAuthRedirectScreen() {
+  const { t } = useTranslation();
   useEffect(() => {
     WebBrowser.maybeCompleteAuthSession();
     const t = setTimeout(() => {
@@ -23,7 +26,7 @@ export default function OAuthRedirectScreen() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={OnboardingPalette.navy} />
+      <LoadingStatus label={t('common.loading')} color={OnboardingPalette.navy} />
     </View>
   );
 }

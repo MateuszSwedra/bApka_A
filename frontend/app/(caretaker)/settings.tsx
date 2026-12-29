@@ -18,6 +18,7 @@ import { Theme } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../services/api';
 import { ConfirmPhraseModal } from '../../components/ConfirmPhraseModal';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 import {
   applyAppLanguage,
   getStoredAppLanguagePreference,
@@ -221,7 +222,7 @@ export default function CaretakerSettingsScreen() {
     const rowPreviewKey = `${kind}-${soundId}`;
     return (
       <View key={`${kind}-${soundId}`} style={styles.soundRow}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void onSelect(soundId)}
           style={[styles.soundCard, selected && styles.soundCardSelected]}
         >
@@ -235,7 +236,7 @@ export default function CaretakerSettingsScreen() {
             <Text style={styles.rowSub}>{hint}</Text>
           </View>
         </Pressable>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void onPreview(soundId, kind)}
           style={styles.previewBtn}
           accessibilityLabel={t('sounds.a11yPreview', { label })}
@@ -262,13 +263,13 @@ export default function CaretakerSettingsScreen() {
         >
           <MaterialIcons name="arrow-back" size={24} color={Theme.colors.primaryLimeDark} />
         </Pressable>
-        <Text style={styles.title}>{t('tabs.settings')}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('tabs.settings')}</Text>
         <View style={styles.backBtn} />
       </View>
 
       {loading ? (
-        <ActivityIndicator
-          size="large"
+        <LoadingStatus
+          label={t('common.loading')}
           color={Theme.colors.primaryLimeDark}
           style={{ marginTop: 32 }}
         />
@@ -307,7 +308,7 @@ export default function CaretakerSettingsScreen() {
               {(['pl', 'en'] as AppLanguage[]).map(lang => {
                 const selected = language === lang;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={lang}
                     disabled={savingLang}
                     onPress={() => void saveLanguage(lang)}
@@ -346,7 +347,7 @@ export default function CaretakerSettingsScreen() {
           </Text>
           <Text style={styles.sectionHint}>{t('caretaker.settings.dangerHint')}</Text>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => setSelfDeleteOpen(true)}
             style={({ pressed }) => [styles.dangerBtn, pressed && { opacity: 0.9 }]}
           >
@@ -354,7 +355,7 @@ export default function CaretakerSettingsScreen() {
             <Text style={styles.dangerBtnText}>{t('caretaker.settings.deleteMyAccount')}</Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={openDeleteSenior}
             style={({ pressed }) => [styles.dangerBtnOutline, pressed && { opacity: 0.9 }]}
           >
@@ -364,7 +365,7 @@ export default function CaretakerSettingsScreen() {
             </Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => router.push('/legal-account-deletion' as never)}
             style={({ pressed }) => [styles.policyLink, pressed && { opacity: 0.85 }]}
           >
@@ -413,11 +414,11 @@ export default function CaretakerSettingsScreen() {
         onRequestClose={() => setPickSeniorOpen(false)}
       >
         <View style={styles.pickOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPickSeniorOpen(false)} />
-          <View style={styles.pickCard}>
-            <Text style={styles.pickTitle}>{t('caretaker.settings.deleteSeniorPickTitle')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} style={StyleSheet.absoluteFill} onPress={() => setPickSeniorOpen(false)} />
+          <View style={styles.pickCard} accessibilityViewIsModal>
+            <Text accessibilityRole="header" style={styles.pickTitle}>{t('caretaker.settings.deleteSeniorPickTitle')}</Text>
             {dependents.map(d => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={d.id}
                 onPress={() => {
                   setPickSeniorOpen(false);
@@ -429,7 +430,7 @@ export default function CaretakerSettingsScreen() {
                 <MaterialIcons name="chevron-right" size={22} color={Theme.colors.textLight} />
               </Pressable>
             ))}
-            <Pressable onPress={() => setPickSeniorOpen(false)} style={styles.pickCancel}>
+            <Pressable accessibilityRole="button" onPress={() => setPickSeniorOpen(false)} style={styles.pickCancel}>
               <Text style={styles.pickCancelText}>{t('common.cancel')}</Text>
             </Pressable>
           </View>
@@ -452,8 +453,8 @@ const styles = StyleSheet.create({
     paddingBottom: Theme.spacing.m,
   },
   backBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',

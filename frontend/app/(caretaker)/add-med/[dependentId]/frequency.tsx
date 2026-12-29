@@ -44,7 +44,7 @@ const OPTIONS: FrequencyOption[] = [
   {
     type: 'TEMPORARY',
     icon: 'date-range',
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     titleKey: 'schedule.add.frequencyPeriodTitle',
     hintKey: 'schedule.add.frequencyPeriodHint',
   },
@@ -101,7 +101,7 @@ export default function PickScheduleFrequencyScreen() {
   return (
     <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
           <MaterialIcons name="arrow-back" size={28} color={Theme.colors.textDark} />
         </Pressable>
         <Text style={styles.headerTitle}>{t('schedule.add.pickFrequencyTitle')}</Text>
@@ -121,7 +121,7 @@ export default function PickScheduleFrequencyScreen() {
           {OPTIONS.map(opt => {
             const selected = selectedType === opt.type;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={opt.type}
                 onPress={() => setSelectedType(opt.type)}
                 style={[

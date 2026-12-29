@@ -22,7 +22,7 @@ import {
 import { getScreenBottomPadding } from '../utils/safeAreaInsets';
 
 export default function LegalTermsScreen() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const bottomPadding = getScreenBottomPadding(insets.bottom, Theme.spacing.m);
 
@@ -36,18 +36,20 @@ export default function LegalTermsScreen() {
 
   return (
     <View style={styles.screen}>
-      <Pressable
-        onPress={() => router.back()}
-        style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-      >
-        <MaterialCommunityIcons
-          name="chevron-left"
-          size={28}
-          color={OnboardingPalette.surface}
-        />
-      </Pressable>
+      <View style={styles.backRow}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
+          <MaterialCommunityIcons
+            name="chevron-left"
+            size={28}
+            color={OnboardingPalette.surface}
+          />
+        </Pressable>
+      </View>
 
       <ScrollView
         style={styles.scroll}
@@ -63,7 +65,7 @@ export default function LegalTermsScreen() {
           resizeMode="contain"
         />
 
-        <Text style={styles.title}>{doc.title}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{doc.title}</Text>
 
         <View style={styles.card}>
           {paragraphs.map((p, idx) => (
@@ -91,15 +93,15 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: OnboardingPalette.background,
-    paddingTop: Platform.OS === 'ios' ? 56 : 40,
+    paddingTop: Platform.OS === 'ios' ? 56 : 16,
+  },
+  backRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   backBtn: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 52 : 36,
-    left: 16,
-    zIndex: 10,
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     backgroundColor: OnboardingPalette.primaryDark,
     alignItems: 'center',
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 52,
+    paddingTop: 8,
   },
   hero: {
     width: '100%',

@@ -6,13 +6,13 @@ import {
   TextInput,
   Platform,
   Alert,
-  ActivityIndicator,
   ScrollView,
 } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HugeButton } from '../../components/HugeButton';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 import { Theme } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../services/api';
@@ -89,7 +89,7 @@ export default function DependentPairingScreen() {
             <MaterialIcons name="link" size={14} color={Theme.colors.primaryLimeDark} />
             <Text style={styles.badgeText}>{t('pairing.ctaConnect')}</Text>
           </View>
-          <Text style={styles.title}>{t('pairing.dependent.title')}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t('pairing.dependent.title')}</Text>
           <Text style={styles.subtitle}>{t('pairing.enterPin.subtitle')}</Text>
         </View>
 
@@ -100,9 +100,12 @@ export default function DependentPairingScreen() {
             <TextInput
               style={styles.input}
               placeholder={t('pairing.pinPlaceholder')}
+              placeholderTextColor={Theme.colors.placeholder}
+              accessibilityLabel={t('pairing.pinLabel')}
               value={pin}
               onChangeText={text => setPin(normalizePinInput(text))}
               keyboardType="number-pad"
+              autoComplete="one-time-code"
               editable={!isLoading}
               textAlign="center"
               autoFocus
@@ -113,7 +116,7 @@ export default function DependentPairingScreen() {
         </View>
 
         {isLoading ? (
-          <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} style={styles.loader} />
+          <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} style={styles.loader} />
         ) : (
           <View style={styles.actions}>
             <HugeButton title={t('pairing.ctaConnectUpper')} onPress={() => void handlePair()} style={styles.button} />

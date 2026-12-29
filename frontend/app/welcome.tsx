@@ -4,11 +4,12 @@ import {
   Text,
   StyleSheet,
   Image,
-  Dimensions,
   Pressable,
   Animated,
   Easing,
   Platform,
+  ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
@@ -28,10 +29,12 @@ import {
 } from '../constants/onboardingTheme';
 import { useTranslation } from 'react-i18next';
 import { useScreenBottomPadding } from '../utils/safeAreaInsets';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 /** Lekko mniejszy sześciokąt, żeby obrys i animacja nie obcinały górnego wierzchołka. */
-const HEX_SIZE = Math.min(SCREEN_WIDTH * 0.68, 320);
+function hexSizeForWidth(width: number) {
+  return Math.min(width * 0.68, 320);
+}
 /** Padding viewBox w SVG - obrys (stroke) nie jest obcinany u góry/dół. */
 const HEX_SVG_PAD = 8;
 
@@ -263,12 +266,17 @@ function IconPattern({
 export default function WelcomeScreen() {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const reduceMotion = useReduceMotion();
   const fade = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const textFade = useRef(new Animated.Value(1)).current;
   const bottomPadding = useScreenBottomPadding(Theme.spacing.l);
+  const { width: screenWidth } = useWindowDimensions();
+  const hexSize = hexSizeForWidth(screenWidth);
 
   useEffect(() => {
+    if (paused || reduceMotion) return;
     const interval = setInterval(() => {
       Animated.parallel([
         Animated.timing(fade, {
@@ -313,7 +321,7 @@ export default function WelcomeScreen() {
       });
     }, SLIDE_DURATION);
     return () => clearInterval(interval);
-  }, [fade, scale, textFade]);
+  }, [fade, scale, textFade, paused, reduceMotion]);
 
   const handleStart = async () => {
     try {
@@ -332,10 +340,14 @@ export default function WelcomeScreen() {
   const slideSubtitle = t(`onboarding.welcome.${slide.key}.subtitle`, { defaultValue: '' });
 
   return (
-    <View style={[styles.container, { paddingBottom: bottomPadding }]}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.containerContent, { paddingBottom: bottomPadding }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.iconsRow}>
         <IconPattern
-          width={SCREEN_WIDTH}
+          width={screenWidth}
           height={150}
           iconSize={22}
           colors={[
@@ -346,13 +358,13 @@ export default function WelcomeScreen() {
         />
       </View>
 
-      <View style={styles.hexagonWrapper}>
+      <View style={[styles.hexagonWrapper, { width: hexSize, marginBottom: hexSize * 0.02 }]}>
         <Animated.View
           style={[
             styles.hexagonAnimated,
             {
-              width: HEX_SIZE,
-              height: HEX_SIZE,
+              width: hexSize,
+              height: hexSize,
               opacity: fade,
               transform: [{ scale }],
             },
@@ -361,17 +373,17 @@ export default function WelcomeScreen() {
           <HexagonImage
             key={slide.key}
             source={slide.image}
-            size={HEX_SIZE}
+            size={hexSize}
             bgColor={BG_COLOR}
             interiorTint={slide.interiorTint}
           />
-          <HexagonBorder size={HEX_SIZE} color={slide.accentColor} />
+          <HexagonBorder size={hexSize} color={slide.accentColor} />
         </Animated.View>
         <View
           pointerEvents="none"
           style={[
             styles.hexFootOuter,
-            { width: HEX_SIZE, marginTop: -HEX_SIZE * 0.04 },
+            { width: hexSize, height: hexSize * 0.1, marginTop: -hexSize * 0.04 },
           ]}
         >
           <LinearGradient
@@ -397,7 +409,7 @@ export default function WelcomeScreen() {
       </View>
 
       <Animated.View style={[styles.textBlock, { opacity: textFade }]}>
-        <Text style={styles.title}>{slideTitle}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{slideTitle}</Text>
         {slideSubtitle ? (
           <Text style={styles.subtitle}>{slideSubtitle}</Text>
         ) : (
@@ -405,7 +417,7 @@ export default function WelcomeScreen() {
         )}
       </Animated.View>
 
-      <View style={styles.dotsRow}>
+      <View style={styles.dotsRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {SLIDES.map((_, i) => (
           <View
             key={i}
@@ -420,10 +432,23 @@ export default function WelcomeScreen() {
         ))}
       </View>
 
+      <Pressable
+        onPress={() => setPaused((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={paused || reduceMotion ? t('onboarding.welcome.play') : t('onboarding.welcome.pause')}
+        style={styles.pauseBtn}
+      >
+        <Text style={styles.pauseText}>
+          {paused || reduceMotion ? t('onboarding.welcome.play') : t('onboarding.welcome.pause')}
+        </Text>
+      </Pressable>
+
       <View style={styles.footer}>
         <View style={styles.ctaShadowWrap}>
           <Pressable
             onPress={handleStart}
+            accessibilityRole="button"
+            accessibilityLabel={t('onboarding.welcome.cta')}
             style={({ pressed }) => [
               styles.ctaPressable,
               pressed && { opacity: 0.92, transform: [{ scale: 0.98 }] },
@@ -446,7 +471,7 @@ export default function WelcomeScreen() {
           </Pressable>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -454,6 +479,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG_COLOR, // ciepły kremowy/beżowy
+  },
+  containerContent: {
+    flexGrow: 1,
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -468,17 +496,14 @@ const styles = StyleSheet.create({
   hexagonWrapper: {
     alignItems: 'center',
     justifyContent: 'flex-start',
-    width: HEX_SIZE,
     flexShrink: 0,
     marginTop: 4,
-    marginBottom: HEX_SIZE * 0.02,
     overflow: 'visible',
   },
   hexagonAnimated: {
     overflow: 'visible',
   },
   hexFootOuter: {
-    height: HEX_SIZE * 0.1,
     alignItems: 'center',
     overflow: 'hidden',
   },
@@ -506,7 +531,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 6,
     fontWeight: '500',
-    opacity: 0.7,
+  },
+  pauseBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  pauseText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: OnboardingPalette.primaryDark,
+    textDecorationLine: 'underline',
   },
   dotsRow: {
     flexDirection: 'row',

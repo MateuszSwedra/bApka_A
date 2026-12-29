@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Theme } from '../../constants/theme';
 import { MoodIcon } from '../mood/MoodIcon';
 import type { MoodDayCell } from '../../utils/moodWeekChart';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   days: MoodDayCell[];
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function MoodWeekChart({ days, subtitle }: Props) {
+  const { t } = useTranslation();
   const scrollRef = useRef<ScrollView>(null);
   const useScroll = days.length > 7;
   const colMinWidth = days.length <= 7 ? undefined : 44;
@@ -35,9 +37,12 @@ export function MoodWeekChart({ days, subtitle }: Props) {
             {day.dayLabel}
           </Text>
           {day.mood ? (
-            <MoodIcon mood={day.mood} size="sm" />
+            <View accessible accessibilityLabel={`${day.dayLabel}: ${t(`mood.${day.mood}`)}`}>
+              <MoodIcon mood={day.mood} size="sm" />
+              <Text style={styles.moodLabel}>{t(`mood.${day.mood}`)}</Text>
+            </View>
           ) : (
-            <View style={styles.emptyIcon} accessibilityLabel="—">
+            <View style={styles.emptyIcon} accessibilityLabel={`${day.dayLabel}: ${t('mood.none')}`}>
               <View style={styles.emptyFace} />
             </View>
           )}
@@ -114,6 +119,13 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  moodLabel: {
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '700',
+    color: Theme.colors.textDark,
+    textAlign: 'center',
   },
   emptyFace: {
     width: 10,

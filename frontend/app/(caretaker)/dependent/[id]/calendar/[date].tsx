@@ -138,7 +138,7 @@ export default function DependentCalendarDayScreen() {
             openAddMedForDependent(dependentId);
           }}
           accessibilityRole="button"
-          accessibilityLabel={t('tabs.calendar')}
+          accessibilityLabel={t('calendar.addActivity')}
         >
           <MaterialIcons name="add" size={28} color={Theme.colors.textDark} style={styles.fabAddIcon} />
         </Pressable>

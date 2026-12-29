@@ -238,13 +238,13 @@ export default function HybridTodayScreen() {
         </View>
         {depletionAlerts.filter(a => a.date === todayStr).map((alert, idx) => (
           <View key={idx} style={[styles.alertCard, { backgroundColor: colors.surfaceWhite, borderColor: colors.accentOrange }]}>
-            <MaterialIcons name="warning-amber" size={22} color={colors.accentOrange} />
-            <Text style={[styles.alertText, { color: colors.accentOrange }]}>{t('caretaker.calendar.alertDepletionWithName', { name: alert.inventoryItemName })}</Text>
-            <Text style={[styles.alertStockMargin, { color: colors.accentOrange }]}>{alert.pillsLeft}</Text>
+            <MaterialIcons name="warning-amber" size={22} color={colors.accentOrangeText} />
+            <Text style={[styles.alertText, { color: colors.accentOrangeText }]}>{t('caretaker.calendar.alertDepletionWithName', { name: alert.inventoryItemName })}</Text>
+            <Text style={[styles.alertStockMargin, { color: colors.accentOrangeText }]}>{alert.pillsLeft}</Text>
           </View>
         ))}
       </ScrollView>
-      <SeniorConfirmModal visible={medConfirmVisible} title={t('dependent.home.confirmTitle')} message={medConfirmMessage} onConfirm={() => void confirmMed()} onCancel={() => setMedConfirmVisible(false)} confirmColor={colors.primaryLimeDark} />
+      <SeniorConfirmModal visible={medConfirmVisible} title={t('dependent.home.confirmTitle')} message={`${medConfirmMessage}\n${t('dependent.home.confirmHelp')}`} onConfirm={() => void confirmMed()} onCancel={() => setMedConfirmVisible(false)} confirmColor={colors.primaryLimeDark} />
       <VitalsMetricModal visible={vitalsModalVisible} type={vitalsModalType} colors={colors} onClose={() => setVitalsModalVisible(false)} />
     </View>
   );

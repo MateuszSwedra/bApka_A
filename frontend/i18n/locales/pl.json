@@ -12,7 +12,21 @@
     "success": "Sukces",
     "edit": "Edytuj",
     "hour": "Godzina",
-    "minute": "Minuta"
+    "minute": "Minuta",
+    "yes": "Tak",
+    "no": "Nie",
+    "close": "Zamknij",
+    "loading": "Ładowanie…",
+    "required": "wymagane",
+    "skipToContent": "Przejdź do treści"
+  },
+  "mood": {
+    "pickerTitle": "Jak się dziś czujesz?",
+    "pickerSubtitle": "Wybierz buzię",
+    "sad": "Smutny",
+    "neutral": "Neutralny",
+    "happy": "Wesoły",
+    "none": "Brak wpisu"
   },
   "calendar": {
     "monthNames": [
@@ -76,6 +90,8 @@
     "pickMonth": "Wybierz miesiąc",
     "pickYear": "Wybierz rok",
     "moreEvents": "+{{count}}",
+    "addActivity": "Dodaj aktywność",
+    "dayA11y": "{{day}}, {{status}}",
     "allDay": "Cały dzień",
     "weekdayShort": {
       "1": "Pn",
@@ -85,6 +101,15 @@
       "5": "Pt",
       "6": "Sb",
       "7": "Nd"
+    },
+    "weekday": {
+      "1": "Poniedziałek",
+      "2": "Wtorek",
+      "3": "Środa",
+      "4": "Czwartek",
+      "5": "Piątek",
+      "6": "Sobota",
+      "7": "Niedziela"
     }
   },
   "tabs": {
@@ -113,7 +138,9 @@
       "slide3": {
         "title": "Śledź postępy podopiecznego"
       },
-      "cta": "Zaczynamy"
+      "cta": "Zaczynamy",
+      "pause": "Wstrzymaj slajdy",
+      "play": "Wznów slajdy"
     },
     "name": {
       "title": "Jak mamy się do Ciebie zwracać?",
@@ -254,7 +281,10 @@
     "title": "SOS!",
     "unknownSenior": "Podopieczny",
     "defaultBody": "{{name}} nacisnął(a) przycisk SOS!",
-    "dismiss": "Wyłącz alarm"
+    "dismiss": "Wyłącz alarm",
+    "mute": "Wycisz dźwięk",
+    "unmute": "Włącz dźwięk",
+    "help": "Alarm jest głośny i wibruje. Najpierw możesz wyciszyć dźwięk, potem wyłączyć alarm."
   },
   "pairing": {
     "enterPin": {
@@ -265,6 +295,8 @@
       "title": "Wpisz kod od Opiekuna"
     },
     "pinPlaceholder": "------",
+    "pinLabel": "Sześciocyfrowy kod PIN",
+    "pinHelp": "Wpisz 6 cyfr z ekranu opiekuna. Jeśli się pomylisz, skasuj i wpisz kod jeszcze raz.",
     "ctaConnect": "Połącz konto",
     "ctaConnectUpper": "POŁĄCZ",
     "validationLength": "PIN musi mieć 6 cyfr.",
@@ -311,6 +343,7 @@
       "count_many": "{{count}} podopiecznych",
       "count_other": "{{count}} podopiecznych",
       "addCardTitle": "Dodaj podopiecznego",
+      "logoutA11y": "Wyloguj się",
       "addCardSubtitle": "Sparuj konto przez kod PIN",
       "emptyTitle": "Brak podopiecznych",
       "emptySubtitle": "Dodaj pierwszego podopiecznego, aby zarządzać harmonogramem.",
@@ -563,6 +596,8 @@
       "confirmTitle": "Potwierdzenie",
       "confirmMed": "Czy potwierdzasz wzięcie leku {{name}} ({{dose}})?",
       "confirmMedGeneric": "Czy potwierdzasz wzięcie leku?",
+      "confirmHelp": "Wybierz Tak tylko wtedy, gdy lek został już przyjęty.",
+      "sosHelp": "Po potwierdzeniu opiekun dostanie głośny alarm.",
       "upcomingInfoTitle": "Następna aktywność",
       "upcomingInfoNameLine": "{{name}}",
       "upcomingInfoTimeLine": "Godzina: {{time}}",
@@ -736,6 +771,8 @@
       "timePresets": "Szybki wybór",
       "timeFineTune": "Dokładne ustawienie",
       "dosageUnit": "szt.",
+      "decrease": "Zmniejsz",
+      "increase": "Zwiększ",
       "addNewActivity": "Dodaj nową aktywność do apteczki",
       "activities": "Aktywności z apteczki",
       "activitiesEmpty": "Najpierw dodaj aktywność w zakładce Apteczka.",
@@ -780,7 +817,10 @@
       "helper": "Pomoże przewidzieć koniec zapasu leku.",
       "vitalsPromptTitle": "Pytaj o wpisanie wyniku po wykonaniu",
       "vitalsPromptSub": "Po zakończeniu aktywności senior wpisze wynik pomiaru (cukier lub ciśnienie).",
-      "errorSave": "Nie udało się zapisać aktywności."
+      "errorSave": "Nie udało się zapisać aktywności.",
+      "placeholderCustom": "np. Rehabilitacja kolana",
+      "placeholderMedication": "np. Acard 75mg",
+      "placeholderOther": "np. Pomiar poranny"
     },
     "edit": {
       "title": "Edytuj",

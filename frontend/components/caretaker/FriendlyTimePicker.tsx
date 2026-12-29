@@ -136,7 +136,7 @@ export const FriendlyTimePicker = React.forwardRef<FriendlyTimePickerRef, Props>
               {visiblePresets.map(time => {
                 const active = presetActive(time);
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={time}
                     onPress={() => applyPreset(time)}
                     style={[styles.presetChip, active && styles.presetChipActive]}
@@ -241,6 +241,7 @@ function Stepper({
           disabled={minusDisabled}
           style={[styles.stepBtn, styles.stepBtnLeft, minusDisabled && styles.stepBtnDisabled]}
           accessibilityRole="button"
+          accessibilityLabel={`${label} −`}
         >
           <MaterialIcons
             name="remove"
@@ -270,6 +271,7 @@ function Stepper({
           onPress={onPlus}
           style={[styles.stepBtn, styles.stepBtnRight]}
           accessibilityRole="button"
+          accessibilityLabel={`${label} +`}
         >
           <MaterialIcons name="add" size={22} color={Theme.colors.primaryLimeDark} />
         </Pressable>
@@ -321,7 +323,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surfaceWhite,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
   },
   presetChipActive: {
@@ -367,10 +369,10 @@ const styles = StyleSheet.create({
     borderRadius: Theme.borderRadius.medium,
     overflow: 'hidden',
     backgroundColor: Theme.colors.surfaceWhite,
-    minHeight: 44,
+    minHeight: 48,
   },
   stepBtn: {
-    width: 40,
+    width: 48,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Theme.colors.surfaceWhite,

@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ActivityIndicator,
   Platform,
   Alert,
   Pressable,
@@ -20,6 +19,8 @@ import { isAuthApiError, usersAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useScreenBottomPadding } from '../../utils/safeAreaInsets';
+import { announceForAccessibility } from '../../utils/a11y';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 
 const showAlert = (title: string, message: string) => {
   if (Platform.OS === 'web') {
@@ -74,6 +75,7 @@ export default function CaretakerPairingScreen() {
     await Clipboard.setStringAsync(pinCode);
     setCopied(true);
     showAlert(t('caretaker.pairing.alertCopiedTitle'), t('caretaker.pairing.alertCopiedMessage'));
+    void announceForAccessibility(t('caretaker.pairing.alertCopiedMessage'));
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -100,12 +102,12 @@ export default function CaretakerPairingScreen() {
             <MaterialIcons name="verified-user" size={14} color={Theme.colors.primaryLimeDark} />
             <Text style={styles.badgeText}>{t('caretaker.dashboard.badge')}</Text>
           </View>
-          <Text style={styles.title}>{t('caretaker.pairing.title')}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t('caretaker.pairing.title')}</Text>
           <Text style={styles.subtitle}>{t('caretaker.pairing.instructions')}</Text>
         </View>
 
         {isLoading ? (
-          <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} style={styles.loader} />
+          <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} style={styles.loader} />
         ) : (
           <>
             <View style={styles.card}>
@@ -117,8 +119,7 @@ export default function CaretakerPairingScreen() {
                     <Text
                       selectable
                       numberOfLines={1}
-                      adjustsFontSizeToFit={Platform.OS === 'ios'}
-                      minimumFontScale={0.7}
+                      adjustsFontSizeToFit={false}
                       style={[
                         styles.pin,
                         { fontSize: pinFontSize, letterSpacing: pinLetterSpacing },

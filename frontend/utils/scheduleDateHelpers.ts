@@ -104,7 +104,7 @@ export const addMedCalendarTheme = {
   textSectionTitleColor: Theme.colors.textLight,
   selectedDayBackgroundColor: Theme.colors.primaryLimeDark,
   selectedDayTextColor: Theme.colors.surfaceWhite,
-  todayTextColor: Theme.colors.accentOrange,
+  todayTextColor: Theme.colors.accentOrangeText,
   dayTextColor: Theme.colors.textDark,
   textDisabledColor: Theme.colors.border,
   arrowColor: Theme.colors.textDark,

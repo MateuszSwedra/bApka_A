@@ -77,9 +77,9 @@ export function VitalsMetricModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={styles.backdrop} accessibilityViewIsModal>
         <View style={[styles.card, { backgroundColor: colors.surfaceWhite, borderColor: colors.border }]}>
-          <Text style={[styles.title, { color: colors.textDark }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]}>
             {type === 'BP' ? t('dependent.metrics.bp') : t('dependent.metrics.glucose')}
           </Text>
 
@@ -129,10 +129,11 @@ export function VitalsMetricModal({
             )}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text> : null}
 
           <View style={styles.actions}>
-            <Pressable
+            <Pressable accessibilityRole="button"
+              accessibilityLabel={t('common.cancel')}
               onPress={onClose}
               style={({ pressed }) => [
                 styles.btnGhost,
@@ -142,7 +143,9 @@ export function VitalsMetricModal({
             >
               <Text style={[styles.btnGhostText, { color: colors.textDark }]}>{t('common.cancel')}</Text>
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
+              accessibilityLabel={t('common.save')}
+              accessibilityState={{ disabled: loading }}
               disabled={loading}
               onPress={() => void submit()}
               style={({ pressed }) => [

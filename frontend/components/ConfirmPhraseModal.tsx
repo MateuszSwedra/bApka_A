@@ -52,6 +52,7 @@ export function ConfirmPhraseModal({
       <KeyboardAvoidingView
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        accessibilityViewIsModal
       >
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -59,7 +60,7 @@ export function ConfirmPhraseModal({
           bounces={false}
         >
           <View style={styles.card}>
-            <Text style={styles.title}>{title}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
             <Text style={styles.message}>{message}</Text>
             <Text style={styles.hint}>{phraseHint}</Text>
             <Text style={styles.phrase}>{expectedPhrase}</Text>
@@ -71,12 +72,15 @@ export function ConfirmPhraseModal({
               editable={!loading}
               style={styles.input}
               placeholder={expectedPhrase}
-              placeholderTextColor={Theme.colors.textLight}
+              placeholderTextColor={Theme.colors.placeholder}
+              accessibilityLabel={`${phraseHint} ${expectedPhrase}`}
             />
             <View style={styles.row}>
               <Pressable
                 onPress={onCancel}
                 disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={cancelLabel}
                 style={({ pressed }) => [styles.btn, styles.btnCancel, pressed && styles.pressed]}
               >
                 <Text style={styles.btnCancelText}>{cancelLabel}</Text>
@@ -84,6 +88,9 @@ export function ConfirmPhraseModal({
               <Pressable
                 onPress={() => void onConfirm()}
                 disabled={!matches || loading}
+                accessibilityRole="button"
+                accessibilityLabel={confirmLabel}
+                accessibilityState={{ disabled: !matches || loading }}
                 style={({ pressed }) => [
                   styles.btn,
                   styles.btnDanger,
@@ -142,7 +149,7 @@ const styles = StyleSheet.create({
   phrase: {
     fontSize: Theme.typography.body,
     fontWeight: '800',
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     marginBottom: Theme.spacing.s,
   },
   input: {

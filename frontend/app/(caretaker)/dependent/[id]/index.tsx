@@ -189,7 +189,7 @@ export default function DependentTodayDashboard() {
       case 'taken':
         return { label: t('schedule.status.taken'), pill: styles.statusPillSuccess, textColor: Theme.colors.success };
       case 'late':
-        return { label: t('schedule.status.late'), pill: styles.statusPillLate, textColor: Theme.colors.accentOrange };
+        return { label: t('schedule.status.late'), pill: styles.statusPillLate, textColor: Theme.colors.accentOrangeText };
       case 'missed':
         return { label: t('schedule.status.skipped'), pill: styles.statusPillMissed, textColor: '#C23D3D' };
       case 'now':
@@ -304,14 +304,14 @@ export default function DependentTodayDashboard() {
         {todaysDepletion.length > 0 ? (
           <>
             <View style={styles.sectionHead}>
-              <MaterialIcons name="warning-amber" size={20} color={Theme.colors.accentOrange} />
+              <MaterialIcons name="warning-amber" size={20} color={Theme.colors.accentOrangeText} />
               <Text style={styles.sectionTitle}>{t('caretaker.alerts.title')}</Text>
             </View>
             <View style={styles.cardList}>
               {todaysDepletion.map((alert, idx) => (
                 <View key={`alert-${idx}`} style={styles.alertCard}>
                   <View style={styles.alertIconWrap}>
-                    <MaterialIcons name="inventory-2" size={22} color={Theme.colors.accentOrange} />
+                    <MaterialIcons name="inventory-2" size={22} color={Theme.colors.accentOrangeText} />
                   </View>
                   <Text style={styles.alertText} numberOfLines={2}>
                     {t('caretaker.calendar.alertDepletionWithName', { name: alert.inventoryItemName })}
@@ -600,8 +600,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(233, 164, 61, 0.4)',
   },
   alertIconWrap: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     backgroundColor: Theme.colors.badgeWarningBackground,
     justifyContent: 'center',
@@ -611,13 +611,13 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: Theme.typography.body,
     fontWeight: '600',
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     lineHeight: 22,
   },
   alertStockMargin: {
     fontSize: 20,
     fontWeight: '900',
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     minWidth: 32,
     textAlign: 'center',
   },

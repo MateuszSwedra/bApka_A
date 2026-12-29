@@ -1,0 +1,28 @@
+import { Theme } from '../constants/theme';
+import { OnboardingPalette } from '../constants/onboardingTheme';
+import { contrastRatio } from '../utils/contrast';
+
+describe('WCAG AA contrast tokens', () => {
+  it('keeps body and secondary text at least 4.5:1 on light surfaces', () => {
+    expect(contrastRatio(Theme.colors.textDark, Theme.colors.surfaceWhite)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(Theme.colors.textLight, Theme.colors.surfaceWhite)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(Theme.colors.textLight, Theme.colors.surfaceGrey)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(Theme.colors.placeholder, Theme.colors.surfaceGrey)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(Theme.colors.accentOrangeText, Theme.colors.surfaceWhite)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(OnboardingPalette.placeholder, OnboardingPalette.background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps control borders at least 3:1 against white', () => {
+    expect(contrastRatio(Theme.colors.border, Theme.colors.surfaceWhite)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps SOS text at least 4.5:1', () => {
+    expect(contrastRatio('#FFFFFF', Theme.colors.sosBackground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', '#000000')).toBeGreaterThanOrEqual(7);
+  });
+
+  it('keeps high-contrast body text at AAA 7:1', () => {
+    expect(contrastRatio('#000000', '#FFFFFF')).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio('#1A1A1A', '#FFFFFF')).toBeGreaterThanOrEqual(7);
+  });
+});

@@ -118,8 +118,8 @@ export function SeniorWeekPlanView({
                 key={`alert-${idx}`}
                 style={[styles.alertRow, { borderColor: colors.accentOrange }]}
               >
-                <MaterialIcons name="shopping-cart" size={24} color={colors.accentOrange} />
-                <Text style={[styles.alertText, { color: colors.accentOrange }]}>
+                <MaterialIcons name="shopping-cart" size={24} color={colors.accentOrangeText} />
+                <Text style={[styles.alertText, { color: colors.accentOrangeText }]}>
                   {t('dependent.calendar.alertBuyPack', { name: alert.inventoryItemName })}
                 </Text>
               </View>

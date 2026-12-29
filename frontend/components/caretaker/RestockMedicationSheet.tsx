@@ -59,11 +59,21 @@ export function RestockMedicationSheet({ treatment, visible, onClose, onSaved }:
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Theme.spacing.m) }]}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.close')}
+      />
+      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Theme.spacing.m) }]} accessibilityViewIsModal>
         <View style={styles.header}>
-          <Text style={styles.title}>{t('treatment.restock.title')}</Text>
-          <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel={t('common.cancel')}>
+          <Text accessibilityRole="header" style={styles.title}>{t('treatment.restock.title')}</Text>
+          <Pressable
+            onPress={onClose}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
             <MaterialIcons name="close" size={24} color={Theme.colors.textDark} />
           </Pressable>
         </View>
@@ -86,7 +96,7 @@ export function RestockMedicationSheet({ treatment, visible, onClose, onSaved }:
           })}
         </Text>
 
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void handleSave()}
           disabled={saving}
           style={({ pressed }) => [styles.saveBtn, pressed && styles.saveBtnPressed]}
@@ -126,8 +136,8 @@ const styles = StyleSheet.create({
     color: Theme.colors.textDark,
   },
   closeBtn: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },

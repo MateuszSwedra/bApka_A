@@ -70,7 +70,7 @@ export default function HybridCalendarMonthScreen() {
           openAddMed(selfUserId, 'hybrid');
         }}
         accessibilityRole="button"
-        accessibilityLabel={t('schedule.add.pickActivityTitle')}
+        accessibilityLabel={t('calendar.addActivity')}
       >
         <MaterialIcons name="add" size={28} color={Theme.colors.textDark} style={styles.fabAddIcon} />
       </Pressable>

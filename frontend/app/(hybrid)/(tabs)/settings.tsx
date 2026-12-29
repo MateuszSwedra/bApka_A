@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Pressable,
   Switch,
-  ActivityIndicator,
   Platform,
   Alert,
   ScrollView,
@@ -17,6 +16,7 @@ import { Theme } from '../../../constants/theme';
 import { useAuth } from '../../../context/AuthContext';
 import { usersAPI } from '../../../services/api';
 import { HybridProfileHeader } from '../../../components/hybrid/HybridProfileHeader';
+import { LoadingStatus } from '../../../components/a11y/LoadingStatus';
 import type { NotificationSoundChoiceId } from '../../../constants/notificationSounds';
 import {
   NOTIFICATION_SOUND_CHOICE_IDS,
@@ -174,7 +174,7 @@ export default function HybridSettingsScreen() {
       />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: scrollBottomPadding }]}>
         {loading ? (
-          <ActivityIndicator size="large" color={colors.primaryLimeDark} style={{ marginTop: 32 }} />
+          <LoadingStatus label={t('common.loading')} color={colors.primaryLimeDark} style={{ marginTop: 32 }} />
         ) : (
           <>
             <Text style={[styles.sectionTitle, { color: colors.textDark }]}>{t('hybrid.settings.section')}</Text>
@@ -197,7 +197,7 @@ export default function HybridSettingsScreen() {
                 <Text style={[styles.rowTitle, { color: colors.textDark }]}>{t('hybrid.settings.language')}</Text>
                 <View style={styles.langRow}>
                   {(['pl', 'en'] as AppLanguage[]).map(lang => (
-                    <Pressable key={lang} disabled={savingKey === 'lang'} onPress={() => void patch({ appLanguage: lang }, 'lang')} style={[styles.langChip, { borderColor: colors.border }, settings.appLanguage === lang && { borderColor: colors.primaryLimeDark, backgroundColor: 'rgba(69, 104, 130, 0.12)' }]}>
+                    <Pressable key={lang} disabled={savingKey === 'lang'} onPress={() => void patch({ appLanguage: lang }, 'lang')} accessibilityRole="button" accessibilityLabel={t(`caretaker.settings.language.${lang}`)} accessibilityState={{ selected: settings.appLanguage === lang, disabled: savingKey === 'lang' }} style={[styles.langChip, { borderColor: colors.border }, settings.appLanguage === lang && { borderColor: colors.primaryLimeDark, backgroundColor: 'rgba(69, 104, 130, 0.12)' }]}>
                       <Text style={[styles.langChipText, { color: colors.textLight }, settings.appLanguage === lang && { color: colors.primaryLimeDark }]}>{t(`caretaker.settings.language.${lang}`)}</Text>
                     </Pressable>
                   ))}
@@ -212,11 +212,11 @@ export default function HybridSettingsScreen() {
                 const selected = settings.medicationSoundChoice === soundId;
                 return (
                   <View key={soundId} style={styles.soundRow}>
-                    <Pressable onPress={() => void patch({ medicationSoundChoice: soundId }, `sound-${soundId}`)} style={[styles.soundCard, selected && styles.soundCardSelected]}>
+                    <Pressable accessibilityRole="button" onPress={() => void patch({ medicationSoundChoice: soundId }, `sound-${soundId}`)} style={[styles.soundCard, selected && styles.soundCardSelected]}>
                       <MaterialIcons name={selected ? 'radio-button-checked' : 'radio-button-unchecked'} size={28} color={Theme.colors.primaryLimeDark} />
                       <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{label}</Text></View>
                     </Pressable>
-                    <Pressable onPress={() => void previewNotificationAsset(resolveMedicationSoundAsset(soundId))} style={styles.previewBtn}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('sounds.a11yPreview', { label })} onPress={() => void previewNotificationAsset(resolveMedicationSoundAsset(soundId))} style={styles.previewBtn}>
                       <MaterialIcons name="volume-up" size={28} color={Theme.colors.primaryLimeDark} />
                     </Pressable>
                   </View>
@@ -229,11 +229,11 @@ export default function HybridSettingsScreen() {
               const selected = settings.medicationSoundChoice === soundId;
               return (
                 <View key={soundId} style={styles.soundRow}>
-                  <Pressable onPress={() => void patch({ medicationSoundChoice: soundId }, `sound-${soundId}`)} style={[styles.soundCard, selected && styles.soundCardSelected]}>
+                  <Pressable accessibilityRole="button" onPress={() => void patch({ medicationSoundChoice: soundId }, `sound-${soundId}`)} style={[styles.soundCard, selected && styles.soundCardSelected]}>
                     <MaterialIcons name={selected ? 'radio-button-checked' : 'radio-button-unchecked'} size={28} color={Theme.colors.primaryLimeDark} />
                     <View style={{ flex: 1 }}><Text style={styles.rowTitle}>{label}</Text></View>
                   </Pressable>
-                  <Pressable onPress={() => void previewNotificationAsset(resolveMedicationSoundAsset(soundId))} style={styles.previewBtn}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('sounds.a11yPreview', { label })} onPress={() => void previewNotificationAsset(resolveMedicationSoundAsset(soundId))} style={styles.previewBtn}>
                     <MaterialIcons name="volume-up" size={28} color={Theme.colors.primaryLimeDark} />
                   </Pressable>
                 </View>
@@ -246,7 +246,7 @@ export default function HybridSettingsScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('hybrid.logout')}
             >
-              <MaterialIcons name="logout" size={24} color={Theme.colors.accentOrange} />
+              <MaterialIcons name="logout" size={24} color={Theme.colors.accentOrangeText} />
               <Text style={styles.logoutText}>{t('hybrid.logout')}</Text>
             </Pressable>
 
@@ -279,14 +279,14 @@ export default function HybridSettingsScreen() {
             <Text style={[styles.sectionHint, { color: colors.textLight }]}>
               {t('hybrid.settings.dangerHint')}
             </Text>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => setSelfDeleteOpen(true)}
               style={({ pressed }) => [styles.dangerBtn, pressed && { opacity: 0.9 }]}
             >
               <MaterialIcons name="delete-forever" size={22} color="#fff" />
               <Text style={styles.dangerBtnText}>{t('hybrid.settings.deleteMyAccount')}</Text>
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => router.push('/legal-account-deletion' as never)}
               style={({ pressed }) => [styles.policyLink, pressed && { opacity: 0.85 }]}
             >
@@ -334,7 +334,7 @@ function RowSwitch({
   return (
     <View style={[styles.rowCard, { backgroundColor: colors.surfaceWhite, borderColor: colors.border }]}>
       <View style={{ flex: 1 }}><Text style={[styles.rowTitle, { color: colors.textDark }]}>{label}</Text><Text style={[styles.rowSub, { color: colors.textLight }]}>{sub}</Text></View>
-      <Switch value={value} disabled={busy} onValueChange={onChange} trackColor={{ true: colors.primaryLimeDark, false: colors.border }} />
+      <Switch value={value} disabled={busy} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: colors.primaryLimeDark, false: colors.border }} />
     </View>
   );
 }
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   soundRow: { flexDirection: 'row', gap: Theme.spacing.s, marginBottom: Theme.spacing.m },
   soundCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Theme.spacing.s, backgroundColor: Theme.colors.surfaceWhite, borderRadius: Theme.borderRadius.large, borderWidth: 1, borderColor: Theme.colors.border, padding: Theme.spacing.m },
   soundCardSelected: { borderColor: Theme.colors.primaryLimeDark, borderWidth: 2 },
-  previewBtn: { width: 56, borderRadius: Theme.borderRadius.medium, borderWidth: 1, borderColor: Theme.colors.border, backgroundColor: Theme.colors.surfaceWhite, alignItems: 'center', justifyContent: 'center' },
+  previewBtn: { width: 56, minHeight: 48, borderRadius: Theme.borderRadius.medium, borderWidth: 1, borderColor: Theme.colors.border, backgroundColor: Theme.colors.surfaceWhite, alignItems: 'center', justifyContent: 'center' },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Theme.spacing.l,
   },
   logoutBtnPressed: { opacity: 0.85 },
-  logoutText: { fontSize: Theme.typography.body, fontWeight: '700', color: Theme.colors.accentOrange },
+  logoutText: { fontSize: Theme.typography.body, fontWeight: '700', color: Theme.colors.accentOrangeText },
   dangerBtn: {
     flexDirection: 'row',
     alignItems: 'center',

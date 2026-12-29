@@ -86,6 +86,9 @@ export function HybridTakeMedCard({
     <Pressable
       onPress={onPress}
       disabled={disabled || !active}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: Boolean(disabled || !active) }}
       style={({ pressed }) => [
         styles.card,
         {

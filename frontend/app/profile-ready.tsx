@@ -7,9 +7,9 @@ import {
   Platform,
   KeyboardAvoidingView,
   ScrollView,
-  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
+import { LoadingStatus } from '../components/a11y/LoadingStatus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -104,14 +104,14 @@ export default function ProfileReadyScreen() {
           />
 
           {loading ? (
-            <ActivityIndicator
-              size="large"
+            <LoadingStatus
+              label={t('common.loading')}
               color={OnboardingPalette.primary}
               style={styles.loader}
             />
           ) : (
             <View style={styles.textBlock}>
-              <Text style={styles.title}>{greetingLine}</Text>
+              <Text accessibilityRole="header" style={styles.title}>{greetingLine}</Text>
               <Text style={styles.subtitle}>{t('profileReady.subtitle')}</Text>
             </View>
           )}
@@ -120,6 +120,9 @@ export default function ProfileReadyScreen() {
             <Pressable
               onPress={() => void handleContinue()}
               disabled={loading || continuing}
+              accessibilityRole="button"
+              accessibilityLabel={t('profileReady.cta')}
+              accessibilityState={{ disabled: loading || continuing }}
               style={({ pressed }) => [
                 styles.ctaPressable,
                 pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },

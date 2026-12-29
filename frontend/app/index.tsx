@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { LoadingStatus } from '../components/a11y/LoadingStatus';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useAuth } from '../context/AuthContext';
@@ -53,6 +55,7 @@ function routeToGuestOnboarding(hasSeenWelcome: boolean, hasSeenConsents: boolea
 
 export default function IndexRouter() {
   const { isReady } = useAuth();
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!isReady) return;
@@ -104,7 +107,7 @@ export default function IndexRouter() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={OnboardingPalette.navy} />
+      <LoadingStatus label={t('common.loading')} color={OnboardingPalette.navy} />
     </View>
   );
 }

@@ -62,11 +62,11 @@ export default function HybridTreatmentsScreen() {
           style={[styles.container, { backgroundColor: colors.background }]}
           contentContainerStyle={[styles.content, { paddingTop: topInset + Theme.spacing.l, paddingBottom: scrollBottomPadding }]}
         >
-          <Text style={[styles.sectionTitle, { color: colors.textDark }]}>{t('treatment.list.title')}</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textDark }]}>{t('treatment.list.title')}</Text>
           <Text style={[styles.sectionSubtitle, { color: colors.textLight }]}>{t('hybrid.treatmentsSubtitle')}</Text>
 
           <View style={styles.addRowWrap}>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={handleOpenAddTreatment}
               style={styles.addRow}
               accessibilityLabel={t('schedule.add.a11yAddActivity')}
@@ -137,7 +137,7 @@ function TreatmentCard({
   return (
     <Card variant="white" style={styles.itemCard}>
       <View style={styles.itemHeader}>
-        <Pressable onPress={onEdit} style={styles.itemMain}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t('common.edit')}: ${item.name}`} onPress={onEdit} style={styles.itemMain}>
           <Text style={styles.itemName}>{item.name}</Text>
           {item.description ? (
             <Text style={styles.itemDescription}>{item.description}</Text>
@@ -167,8 +167,14 @@ function TreatmentCard({
               {stock}
             </Text>
           ) : null}
-          <Pressable onPress={onRemove} style={styles.actionBtn} hitSlop={8}>
-            <MaterialIcons name="delete-outline" size={24} color={Theme.colors.accentOrange} />
+          <Pressable
+            onPress={onRemove}
+            style={styles.actionBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.delete')}
+          >
+            <MaterialIcons name="delete-outline" size={24} color={Theme.colors.accentOrangeText} />
           </Pressable>
         </View>
       </View>
@@ -229,7 +235,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginRight: Theme.spacing.xs,
   },
-  stockBadgeLow: { color: Theme.colors.accentOrange },
-  actionBtn: { padding: 4, marginLeft: 4 },
+  stockBadgeLow: { color: Theme.colors.accentOrangeText },
+  actionBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: 4, marginLeft: 4 },
   emptyText: { textAlign: 'center', color: Theme.colors.textLight, marginTop: Theme.spacing.xl, lineHeight: 22 },
 });

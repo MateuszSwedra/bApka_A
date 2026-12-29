@@ -355,7 +355,7 @@ export function AndroidStyleDayView({
                 const eventPast = isScheduleItemInPast(dateStr, sch.time);
 
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={sch.id}
                     style={[
                       styles.timedEvent,
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   },
   allDayRow: {
     flexDirection: 'row',
-    minHeight: 44,
+    minHeight: 48,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Theme.colors.border,
     backgroundColor: Theme.colors.calendarCell,
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     paddingLeft: Theme.spacing.s,
   },
   allDayLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: Theme.colors.textLight,
     fontWeight: '600',
   },
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     width: TIME_GUTTER,
     paddingLeft: Theme.spacing.s,
     marginTop: -7,
-    fontSize: 11,
+    fontSize: 12,
     color: Theme.colors.textLight,
     fontWeight: '600',
   },
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   timedEventTime: {
-    fontSize: 10,
+    fontSize: 12,
     color: 'rgba(255,255,255,0.9)',
     marginTop: 2,
     fontWeight: '600',

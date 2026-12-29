@@ -18,7 +18,7 @@ export function buildBottomTabScreenOptions(
 
   return {
     headerShown: false,
-    tabBarActiveTintColor: Theme.colors.accentOrange,
+    tabBarActiveTintColor: Theme.colors.accentOrangeText,
     tabBarInactiveTintColor: Theme.colors.textLight,
     tabBarBackground: () => <TabBarBackground />,
     tabBarStyle: {
@@ -31,7 +31,7 @@ export function buildBottomTabScreenOptions(
       elevation: 0,
     },
     tabBarLabelStyle: {
-      fontSize: Theme.typography.small,
+      fontSize: Theme.typography.caption,
       fontWeight: '600',
       marginBottom: 4,
       ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),

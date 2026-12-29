@@ -128,7 +128,7 @@ export function AndroidStyleMonthCalendar({
         label: countLabel ?? t('caretaker.calendar.alertDepletionWithName', {
           name: alert.inventoryItemName,
         }),
-        color: Theme.colors.accentOrange,
+        color: Theme.colors.accentOrangeText,
         textColor: Theme.colors.surfaceWhite,
         kind: 'alert',
       });
@@ -264,10 +264,12 @@ export function AndroidStyleMonthCalendar({
                 const extra = chips.length - visibleChips.length;
 
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={dateStr}
                     style={[styles.dayCell, isSelected && styles.dayCellSelected]}
                     onPress={() => onSelectDate(dateStr)}
+                    accessibilityLabel={t('calendar.dayA11y', { day: format(day, 'd'), status: format(day, 'EEEE') })}
+                    accessibilityState={{ selected: isSelected }}
                   >
                     <View style={styles.dayNumberWrap}>
                       {isTodayDate ? (
@@ -312,14 +314,26 @@ export function AndroidStyleMonthCalendar({
       </View>
 
       <Modal visible={monthPickerOpen} transparent animationType="slide" onRequestClose={closeMonthPicker}>
-        <Pressable style={styles.pickerBackdrop} onPress={closeMonthPicker}>
+        <Pressable accessibilityRole="button" style={styles.pickerBackdrop} onPress={closeMonthPicker}>
           <Animated.View
             style={[styles.pickerSheet, { transform: [{ translateY: pickerTranslateY }] }]}
           >
-            <Pressable onPress={e => e.stopPropagation()}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityViewIsModal
+              onPress={e => e.stopPropagation()}
+            >
               <View style={styles.pickerHandle} {...pickerPanHandlers}>
                 <View style={styles.pickerHandleBar} />
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+                onPress={closeMonthPicker}
+                style={styles.pickerCloseBtn}
+              >
+                <Text style={styles.pickerCloseText}>{t('common.close')}</Text>
+              </Pressable>
               <Pressable
                 style={styles.pickerYearBtn}
                 onPress={() => setYearPickerOpen(open => !open)}
@@ -338,7 +352,7 @@ export function AndroidStyleMonthCalendar({
                   ? yearOptions.map(year => {
                       const active = year === pickerYear;
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={year}
                           style={[styles.pickerRow, active && styles.pickerRowActive]}
                           onPress={() => pickYear(year)}
@@ -353,7 +367,7 @@ export function AndroidStyleMonthCalendar({
                       const active =
                         idx === visibleMonth.getMonth() && pickerYear === visibleMonth.getFullYear();
                       return (
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                           key={name}
                           style={[styles.pickerRow, active && styles.pickerRowActive]}
                           onPress={() => pickMonth(idx)}
@@ -365,7 +379,7 @@ export function AndroidStyleMonthCalendar({
                       );
                     })}
               </ScrollView>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.todayBtn}
                 onPress={() => {
                   const now = new Date();
@@ -511,12 +525,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   eventChipText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     lineHeight: 12,
   },
   moreEvents: {
-    fontSize: 10,
+    fontSize: 12,
     color: Theme.colors.textLight,
     paddingLeft: 2,
     fontWeight: '600',
@@ -548,13 +562,26 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: Theme.colors.border,
   },
+  pickerCloseBtn: {
+    alignSelf: 'flex-end',
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: 'center',
+    paddingHorizontal: Theme.spacing.s,
+    marginBottom: Theme.spacing.s,
+  },
+  pickerCloseText: {
+    fontSize: Theme.typography.body,
+    fontWeight: '700',
+    color: Theme.colors.primaryLimeDark,
+  },
   pickerYearBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
     marginBottom: Theme.spacing.m,
-    minHeight: 44,
+    minHeight: 48,
   },
   pickerRow: {
     paddingVertical: 12,

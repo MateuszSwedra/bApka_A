@@ -193,13 +193,16 @@ export default function DependentInsightsScreen() {
           { paddingTop: topInset + Theme.spacing.l, paddingBottom: scrollBottomPadding },
         ]}
       >
-        <Text style={styles.title}>{t('caretaker.insights.title')}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('caretaker.insights.title')}</Text>
 
         <View style={[styles.rangeSwitcherWrap, styles.rangeSwitcher]}>
           {(['today', 'week', 'month'] as RangeKey[]).map((key) => {
             const active = key === range;
             return (
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={renderRangeLabel(key)}
+                accessibilityState={{ selected: active }}
                 key={key}
                 onPress={() => onChangeRange(key)}
                 style={[
@@ -228,13 +231,13 @@ export default function DependentInsightsScreen() {
 
         {loading && (
           <View style={styles.loadingBox}>
-            <ActivityIndicator color={Theme.colors.accentOrange} />
+            <ActivityIndicator color={Theme.colors.accentOrangeText} />
             <Text style={styles.loadingText}>{t('caretaker.insights.loading')}</Text>
           </View>
         )}
 
         {error && !loading && (
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text>
         )}
 
         {!loading && !error && (
@@ -292,9 +295,11 @@ const styles = StyleSheet.create({
   },
   rangeChip: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: 8,
     borderRadius: 999,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   rangeChipActive: {
     backgroundColor: Theme.colors.surfaceWhite,

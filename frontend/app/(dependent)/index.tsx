@@ -45,6 +45,7 @@ import {
   canSubmitMood,
   resolveMedPressAction,
 } from '../../utils/seniorHomeInteractions';
+import { announceForAccessibility } from '../../utils/a11y';
 
 const DEFAULT_TILE_COLORS = {
   medActive: '#2E7D32',
@@ -83,9 +84,9 @@ export default function DependentDashboard() {
     if (colorBlindFriendly || highContrast) {
       return {
         medActive: colors.primaryLimeDark,
-        medInactive: '#94A3B8',
+        medInactive: '#CFD8DC',
         moodActive: colors.accentOrange,
-        moodInactive: '#CBD5E1',
+        moodInactive: '#CFD8DC',
         schedule: colors.primaryLimeDark,
         sos: '#B91C1C',
       };
@@ -200,7 +201,7 @@ export default function DependentDashboard() {
   };
 
   const confirmMed = async () => {
-    if (!canSubmitMarkTaken(mainState.kind)) return;
+    if (!canSubmitMarkTaken(mainState.kind) || !('scheduleId' in mainState)) return;
     const scheduleId = mainState.scheduleId;
     setMedConfirmVisible(false);
     try {
@@ -208,9 +209,11 @@ export default function DependentDashboard() {
       await markScheduleCompletedForDate(todayStr, scheduleId);
       await refetchFromServer();
       await loadCompleted();
+      void announceForAccessibility(t('common.success'));
       maybeShowVitalsForm(scheduleId);
     } catch {
       Alert.alert(t('common.error'), t('dependent.errorMarkTaken'));
+      void announceForAccessibility(t('dependent.errorMarkTaken'));
     }
   };
 
@@ -221,7 +224,7 @@ export default function DependentDashboard() {
 
   const onMoodPick = async (mood: 'sad' | 'neutral' | 'happy') => {
     setMoodPickerVisible(false);
-    if (!canSubmitMood(moodState.kind)) return;
+    if (!canSubmitMood(moodState.kind) || !('slotTime' in moodState)) return;
     try {
       await usersAPI.updateMood(mood);
       await markMoodSlotCompletedForDate(todayStr, moodState.slotTime);
@@ -236,8 +239,10 @@ export default function DependentDashboard() {
     try {
       await usersAPI.createSos();
       Alert.alert(t('dependent.sosTitle'), t('dependent.sosSent'));
+      void announceForAccessibility(t('dependent.sosSent'));
     } catch {
       Alert.alert(t('common.error'), t('dependent.sosError'));
+      void announceForAccessibility(t('dependent.sosError'));
     }
   };
 
@@ -337,17 +342,18 @@ export default function DependentDashboard() {
         <Pressable
           onPress={() => router.push('/(dependent)/account' as never)}
           style={[styles.iconBtn, { backgroundColor: colors.surfaceWhite, borderWidth: 1, borderColor: colors.border }]}
+          accessibilityRole="button"
           accessibilityLabel={t('dependent.account.infoA11y')}
         >
           <MaterialIcons name="info-outline" size={28} color={colors.primaryLimeDark} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={[styles.seniorName, { color: colors.textDark }]}>{seniorName}</Text>
+          <Text accessibilityRole="header" style={[styles.seniorName, { color: colors.textDark }]}>{seniorName}</Text>
           {lowStockMeds.length > 0 ? (
             <View style={[styles.lowMedBox, { borderColor: colors.accentOrange }]}>
               <View style={styles.lowMedTopRow}>
-                <MaterialIcons name="warning-amber" size={18} color={colors.accentOrange} />
-                <Text style={[styles.lowMedWarning, { color: colors.accentOrange }]} numberOfLines={2}>
+                <MaterialIcons name="warning-amber" size={18} color={colors.accentOrangeText} />
+                <Text style={[styles.lowMedWarning, { color: colors.accentOrangeText }]} numberOfLines={2}>
                   {lowMedWarning}
                 </Text>
               </View>
@@ -357,7 +363,7 @@ export default function DependentDashboard() {
                     key={med.id}
                     style={[styles.stockMarginBadge, { borderColor: colors.accentOrange }]}
                   >
-                    <Text style={[styles.stockMarginCount, { color: colors.accentOrange }]}>
+                    <Text style={[styles.stockMarginCount, { color: colors.accentOrangeText }]}>
                       {med.currentPills ?? med.totalPills ?? 0}
                     </Text>
                     <Text style={styles.stockMarginName} numberOfLines={1}>
@@ -372,9 +378,10 @@ export default function DependentDashboard() {
         <Pressable
           onPress={handleLogout}
           style={[styles.iconBtn, { backgroundColor: colors.surfaceSoftOrange }]}
+          accessibilityRole="button"
           accessibilityLabel={t('hybrid.logout')}
         >
-          <MaterialIcons name="logout" size={28} color={colors.accentOrange} />
+          <MaterialIcons name="logout" size={28} color={colors.accentOrangeText} />
         </Pressable>
       </View>
 
@@ -382,6 +389,9 @@ export default function DependentDashboard() {
         <Pressable
           onPress={onMedPress}
           disabled={!medPressEnabled}
+          accessibilityRole="button"
+          accessibilityLabel={`${medTitle}. ${medLine1}${medLine2 ? `. ${medLine2}` : ''}`}
+          accessibilityState={{ disabled: !medPressEnabled }}
           style={({ pressed }) => [
             styles.tile,
             !moodEnabled && styles.tileFullWidth,
@@ -401,24 +411,24 @@ export default function DependentDashboard() {
           <MaterialIcons
             name={actionTile.icon}
             size={48}
-            color={medActive ? '#FFFFFF' : '#546E7A'}
+            color={medActive ? '#FFFFFF' : '#1B3C53'}
           />
           <View style={styles.tileTextBlock}>
             <Text
-              style={[styles.tileTitle, { color: medActive ? '#FFFFFF' : '#37474F' }]}
+              style={[styles.tileTitle, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
               {...phoneIntactWordsTextProps()}
             >
               {medTitle}
             </Text>
             <Text
-              style={[styles.tileLine1, { color: medActive ? '#FFFFFF' : '#455A64' }]}
+              style={[styles.tileLine1, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
               {...phoneIntactWordsTextProps()}
             >
               {medLine1}
             </Text>
             {medLine2 ? (
               <Text
-                style={[styles.tileLine2, { color: medActive ? '#E8F5E9' : '#607D8B' }]}
+                style={[styles.tileLine2, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
                 numberOfLines={1}
                 ellipsizeMode="tail"
@@ -433,6 +443,9 @@ export default function DependentDashboard() {
           <Pressable
             onPress={onMoodPress}
             disabled={!moodActive}
+            accessibilityRole="button"
+            accessibilityLabel={`${moodTitle}. ${moodLine1}${moodLine2 ? `. ${moodLine2}` : ''}`}
+            accessibilityState={{ disabled: !moodActive }}
             style={({ pressed }) => [
               styles.tile,
               {
@@ -451,20 +464,20 @@ export default function DependentDashboard() {
             <MoodIcon mood="happy" size="lg" selected={moodActive} />
             <View style={styles.tileTextBlock}>
               <Text
-                style={[styles.tileTitle, { color: moodActive ? '#3E2723' : '#546E7A' }]}
+                style={[styles.tileTitle, { color: moodActive ? '#3E2723' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
               >
                 {moodTitle}
               </Text>
               <Text
-                style={[styles.tileLine1, { color: moodActive ? '#3E2723' : '#607D8B' }]}
+                style={[styles.tileLine1, { color: moodActive ? '#3E2723' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
               >
                 {moodLine1}
               </Text>
               {moodLine2 ? (
                 <Text
-                  style={[styles.tileLine2, { color: moodActive ? '#3E2723' : '#607D8B' }]}
+                  style={[styles.tileLine2, { color: moodActive ? '#3E2723' : '#1B3C53' }]}
                   {...phoneIntactWordsTextProps()}
                 >
                   {moodLine2}
@@ -476,6 +489,8 @@ export default function DependentDashboard() {
 
         <Pressable
           onPress={() => router.push('/(dependent)/calendar' as any)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('dependent.home.schedule')}. ${t('dependent.home.scheduleSub')}`}
           style={({ pressed }) => [
             styles.tile,
             { backgroundColor: tileColors.schedule, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
@@ -492,6 +507,8 @@ export default function DependentDashboard() {
 
         <Pressable
           onPress={() => setSosConfirmVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('dependent.sosTitle')}. ${t('dependent.home.sosSub')}`}
           style={({ pressed }) => [
             styles.tile,
             { backgroundColor: tileColors.sos, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
@@ -513,7 +530,7 @@ export default function DependentDashboard() {
       <SeniorConfirmModal
         visible={medConfirmVisible}
         title={t('dependent.home.confirmTitle')}
-        message={medConfirmMessage}
+        message={`${medConfirmMessage}\n${t('dependent.home.confirmHelp')}`}
         onConfirm={() => void confirmMed()}
         onCancel={() => setMedConfirmVisible(false)}
         confirmColor={tileColors.medActive}
@@ -533,7 +550,7 @@ export default function DependentDashboard() {
       <SeniorConfirmModal
         visible={sosConfirmVisible}
         title={t('dependent.sosTitle')}
-        message={t('dependent.home.sosConfirm')}
+        message={`${t('dependent.home.sosConfirm')} ${t('dependent.home.sosHelp')}`}
         onConfirm={onSosConfirm}
         onCancel={() => setSosConfirmVisible(false)}
         confirmColor={tileColors.sos}
@@ -619,13 +636,17 @@ const styles = StyleSheet.create({
   },
   stockMarginName: {
     marginTop: 2,
-    fontSize: 11,
+    fontSize: 14,
     color: Theme.colors.textLight,
     lineHeight: 13,
   },
   iconBtn: {
     padding: Theme.spacing.s,
     borderRadius: Theme.borderRadius.round,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   grid: {
     flex: 1,

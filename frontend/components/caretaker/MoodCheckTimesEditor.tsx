@@ -71,7 +71,7 @@ export function MoodCheckTimesEditor({ savedTime, busy, onSave }: Props) {
         }}
       />
 
-      <Pressable
+      <Pressable accessibilityRole="button"
         disabled={!isDirty || busy}
         onPress={handleSave}
         style={({ pressed }) => [

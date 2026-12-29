@@ -29,7 +29,7 @@ export function DosageStepper({ value, onChange, label }: Props) {
           onPress={() => setCount(count - 1)}
           style={styles.btn}
           accessibilityRole="button"
-          accessibilityLabel="-"
+          accessibilityLabel={`${t('schedule.add.decrease')} ${label}`}
         >
           <MaterialIcons name="remove" size={28} color={Theme.colors.primaryLimeDark} />
         </Pressable>
@@ -41,7 +41,7 @@ export function DosageStepper({ value, onChange, label }: Props) {
           onPress={() => setCount(count + 1)}
           style={styles.btn}
           accessibilityRole="button"
-          accessibilityLabel="+"
+          accessibilityLabel={`${t('schedule.add.increase')} ${label}`}
         >
           <MaterialIcons name="add" size={28} color={Theme.colors.primaryLimeDark} />
         </Pressable>

@@ -46,7 +46,9 @@ function HeatmapLegend() {
     <View style={styles.legendRow}>
       {LEGEND_STATUSES.map((status) => (
         <View key={status} style={styles.legendItem}>
-          <View style={[styles.legendSwatch, { backgroundColor: getDayStatusColor(status) }]} />
+          <View style={[styles.legendSwatch, { backgroundColor: getDayStatusColor(status) }]}>
+            <Text style={[styles.legendMark, (status === 'empty' || status === 'pending') && { color: Theme.colors.textDark }]}>{STATUS_MARK[status] || '·'}</Text>
+          </View>
           <Text style={styles.legendText}>{t(`caretaker.insights.heatmapLegend.${status}`)}</Text>
         </View>
       ))}
@@ -62,14 +64,26 @@ type CalendarDayProps = {
   compact?: boolean;
 };
 
+const STATUS_MARK: Record<DayStatus, string> = {
+  perfect: '✓',
+  late: '!',
+  missed: '×',
+  pending: '·',
+  empty: '',
+};
+
 function CalendarDayCell({ date, entry, inRange, cellSize, compact }: CalendarDayProps) {
+  const { t } = useTranslation();
   const status = inRange ? (entry.status ?? 'empty') : 'empty';
   const bg = inRange ? getDayStatusColor(status) : Theme.colors.surfaceGrey;
   const dayNum = format(date, 'd');
   const today = isToday(date);
+  const statusLabel = t(`caretaker.insights.heatmapLegend.${status === 'pending' ? 'empty' : status}`);
 
   return (
     <View
+      accessible
+      accessibilityLabel={t('calendar.dayA11y', { day: dayNum, status: inRange ? statusLabel : t('caretaker.insights.heatmapLegend.empty') })}
       style={[
         styles.dayCell,
         {
@@ -98,6 +112,16 @@ function CalendarDayCell({ date, entry, inRange, cellSize, compact }: CalendarDa
           {dayNum}
         </Text>
       )}
+      {inRange && STATUS_MARK[status] ? (
+        <Text
+          style={[
+            styles.statusMark,
+            (status === 'missed' || status === 'perfect' || status === 'late') && styles.dayNumberOnDark,
+          ]}
+        >
+          {STATUS_MARK[status]}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -293,7 +317,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   weekdayText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: Theme.colors.textLight,
     textTransform: 'uppercase',
@@ -326,6 +350,12 @@ const styles = StyleSheet.create({
   dayNumberOnDark: {
     color: Theme.colors.surfaceWhite,
   },
+  statusMark: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Theme.colors.textDark,
+    marginTop: 1,
+  },
   todayPill: {
     backgroundColor: Theme.colors.accentOrange,
     borderRadius: 999,
@@ -338,7 +368,7 @@ const styles = StyleSheet.create({
   todayPillText: {
     fontSize: 13,
     fontWeight: '800',
-    color: Theme.colors.surfaceWhite,
+    color: Theme.colors.textDark,
   },
   todayWrap: {
     flexDirection: 'row',
@@ -363,7 +393,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textDark,
   },
   todayCellWeekday: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: Theme.colors.textDark,
     textTransform: 'capitalize',
@@ -392,14 +422,22 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   legendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
+    width: 18,
+    height: 18,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: Theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legendMark: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 14,
   },
   legendText: {
-    fontSize: 10,
+    fontSize: 12,
     color: Theme.colors.textLight,
   },
 });

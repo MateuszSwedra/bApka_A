@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Platform, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform, Alert } from 'react-native';
+import { LoadingStatus } from '../components/a11y/LoadingStatus';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../constants/theme';
@@ -57,17 +58,19 @@ export default function SeniorTypeScreen() {
     <View style={[styles.container, { paddingBottom: bottomPadding }]}>
       <View style={styles.header}>
         <MaterialIcons name="settings-accessibility" size={64} color={OnboardingPalette.orange} />
-        <Text style={styles.title}>{t('seniorType.title')}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('seniorType.title')}</Text>
         <Text style={styles.subtitle}>{t('seniorType.subtitle')}</Text>
       </View>
       
       {isLoading ? (
-        <ActivityIndicator size="large" color={OnboardingPalette.orange} style={{ marginTop: 40 }} />
+        <LoadingStatus label={t('common.loading')} color={OnboardingPalette.orange} style={{ marginTop: 40 }} />
       ) : (
         <View style={styles.cardsContainer}>
           <Pressable 
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
             onPress={() => void handleWithCaretaker()}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('seniorType.withCaretaker.title')}. ${t('seniorType.withCaretaker.desc')}`}
           >
             <View style={[styles.iconWrapper, { backgroundColor: OnboardingPalette.background }]}>
               <MaterialIcons name="group" size={40} color={OnboardingPalette.navy} />
@@ -82,6 +85,8 @@ export default function SeniorTypeScreen() {
           <Pressable 
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed, styles.cardIndependent]}
             onPress={handleIndependent}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('seniorType.independent.title')}. ${t('seniorType.independent.desc')}`}
           >
             <View style={[styles.iconWrapper, { backgroundColor: OnboardingPalette.background }]}>
               <MaterialIcons name="person" size={40} color={OnboardingPalette.orange} />

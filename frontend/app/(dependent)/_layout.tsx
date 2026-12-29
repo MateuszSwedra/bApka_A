@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { DependentDisplayProvider } from '../../context/DependentDisplayContext';
+import { useTranslation } from 'react-i18next';
 import { usersAPI } from '../../services/api';
 import { dependentNeedsCaretakerPin, type MeProfile } from '../../services/postAuthRouting';
 import { Theme } from '../../constants/theme';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 
 export default function DependentLayout() {
+  const { t } = useTranslation();
   const [allowed, setAllowed] = useState(false);
 
   useEffect(() => {
@@ -35,16 +37,12 @@ export default function DependentLayout() {
   if (!allowed) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} />
+        <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} />
       </View>
     );
   }
 
-  return (
-    <DependentDisplayProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-    </DependentDisplayProvider>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
 
 const styles = StyleSheet.create({

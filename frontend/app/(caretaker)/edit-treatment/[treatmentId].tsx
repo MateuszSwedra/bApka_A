@@ -9,8 +9,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
+import { LoadingStatus } from '../../../components/a11y/LoadingStatus';
 import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../../constants/theme';
@@ -133,7 +133,7 @@ export default function EditTreatmentScreen() {
   if (loading) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} />
+        <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} />
       </View>
     );
   }
@@ -142,7 +142,7 @@ export default function EditTreatmentScreen() {
     return (
       <View style={[styles.container, styles.centered]}>
         <Text style={styles.muted}>{t('treatment.edit.notFound')}</Text>
-        <Pressable onPress={() => router.back()} style={styles.backLink}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backLink}>
           <Text style={styles.saveBtnText}>{t('common.back')}</Text>
         </Pressable>
       </View>
@@ -155,10 +155,10 @@ export default function EditTreatmentScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => router.back()} style={styles.iconBtn}>
           <MaterialIcons name="close" size={28} color={Theme.colors.textDark} />
         </Pressable>
-        <Text style={styles.headerTitle}>{t('treatment.edit.title')}</Text>
+        <Text accessibilityRole="header" style={styles.headerTitle}>{t('treatment.edit.title')}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -180,7 +180,8 @@ export default function EditTreatmentScreen() {
           value={name}
           onChangeText={setName}
           maxLength={TREATMENT_NAME_MAX_LENGTH}
-          placeholderTextColor={Theme.colors.border}
+          placeholderTextColor={Theme.colors.placeholder}
+          accessibilityLabel={t('treatment.add.name')}
         />
 
         {existing.type === 'MEDICATION' && (
@@ -189,11 +190,12 @@ export default function EditTreatmentScreen() {
             <TextInput
               style={styles.textInput}
               placeholder={t('treatment.edit.placeholderPills')}
+              accessibilityLabel={t('treatment.add.pillsInPack')}
               value={pillsStr}
               onChangeText={text => setPillsStr(clampTreatmentPillsInput(text))}
               keyboardType="number-pad"
               maxLength={TREATMENT_PILLS_MAX_DIGITS}
-              placeholderTextColor={Theme.colors.border}
+              placeholderTextColor={Theme.colors.placeholder}
             />
           </>
         )}
@@ -202,10 +204,11 @@ export default function EditTreatmentScreen() {
         <TextInput
           style={[styles.textInput, styles.textArea]}
           placeholder={t('treatment.edit.placeholderHints')}
+          accessibilityLabel={t('treatment.add.description')}
           value={description}
           onChangeText={setDescription}
           maxLength={TREATMENT_DESCRIPTION_MAX_LENGTH}
-          placeholderTextColor={Theme.colors.border}
+          placeholderTextColor={Theme.colors.placeholder}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -258,10 +261,13 @@ const styles = StyleSheet.create({
   },
   iconBtn: {
     padding: 8,
-    width: 44,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerSpacer: {
-    width: 44,
+    width: 48,
   },
   scroll: {
     flex: 1,

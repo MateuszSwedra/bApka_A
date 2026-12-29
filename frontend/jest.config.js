@@ -12,6 +12,7 @@ module.exports = {
     'utils/**/*.ts',
     'i18n/**/*.ts',
     'constants/notificationSounds.ts',
+    'constants/theme.ts',
     '!**/__tests__/**',
   ],
   coverageDirectory: '<rootDir>/coverage',

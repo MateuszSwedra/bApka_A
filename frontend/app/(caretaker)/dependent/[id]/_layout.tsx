@@ -35,7 +35,7 @@ export default function DependentTabsLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: Theme.colors.accentOrange,
+          tabBarActiveTintColor: Theme.colors.accentOrangeText,
           tabBarInactiveTintColor: Theme.colors.textLight,
           tabBarStyle: {
             borderTopWidth: 1,
@@ -47,7 +47,7 @@ export default function DependentTabsLayout() {
             elevation: 0,
           },
           tabBarLabelStyle: {
-            fontSize: Theme.typography.small,
+            fontSize: Theme.typography.caption,
             fontWeight: '600',
           },
         }}

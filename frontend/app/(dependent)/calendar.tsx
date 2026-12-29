@@ -69,10 +69,15 @@ export default function DependentCalendarScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.surfaceWhite, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
           <MaterialIcons name="arrow-back" size={32} color={colors.textDark} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.textDark }]}>
+        <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.textDark }]}>
           {t('dependent.calendar.screenTitle')}
         </Text>
         <View style={styles.headerSpacer} />
@@ -161,6 +166,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
   },
   backBtn: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: Theme.spacing.xs,
   },
   headerSpacer: {

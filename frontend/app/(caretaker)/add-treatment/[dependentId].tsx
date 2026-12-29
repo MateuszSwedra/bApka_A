@@ -214,9 +214,10 @@ export default function AddTreatmentScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => (currentOption ? handleBackToTypes() : router.back())}
           style={styles.iconBtn}
+          accessibilityLabel={currentOption ? t('common.back') : t('common.close')}
         >
           <MaterialIcons
             name={currentOption ? 'arrow-back' : 'close'}
@@ -224,7 +225,7 @@ export default function AddTreatmentScreen() {
             color={Theme.colors.textDark}
           />
         </Pressable>
-        <Text style={styles.headerTitle}>
+        <Text accessibilityRole="header" style={styles.headerTitle}>
           {currentOption ? currentOption.label : t('treatment.add.title')}
         </Text>
         <View style={styles.headerSpacer} />
@@ -241,7 +242,7 @@ export default function AddTreatmentScreen() {
           <>
             <Text style={styles.lead}>{t('treatment.add.lead')}</Text>
             {typeOptions.map(option => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={option.type}
                 onPress={() => handleSelectType(option)}
                 style={({ pressed }) => [
@@ -289,15 +290,16 @@ export default function AddTreatmentScreen() {
               style={styles.textInput}
               placeholder={
                 currentOption.type === 'CUSTOM'
-                  ? 'np. Rehabilitacja kolana'
+                  ? t('treatment.add.placeholderCustom')
                   : currentOption.type === 'MEDICATION'
-                  ? 'np. Acard 75mg'
-                  : 'np. Pomiar poranny'
+                  ? t('treatment.add.placeholderMedication')
+                  : t('treatment.add.placeholderOther')
               }
+              accessibilityLabel={t('treatment.add.name')}
               value={name}
               onChangeText={setName}
               maxLength={TREATMENT_NAME_MAX_LENGTH}
-              placeholderTextColor={Theme.colors.border}
+              placeholderTextColor={Theme.colors.placeholder}
             />
 
             {currentOption.type === 'MEDICATION' && (
@@ -306,11 +308,12 @@ export default function AddTreatmentScreen() {
                 <TextInput
                   style={styles.textInput}
                   placeholder={t('treatment.edit.placeholderPills')}
+                  accessibilityLabel={t('treatment.add.pillsInPack')}
                   value={pillsStr}
                   onChangeText={text => setPillsStr(clampTreatmentPillsInput(text))}
                   keyboardType="number-pad"
                   maxLength={TREATMENT_PILLS_MAX_DIGITS}
-                  placeholderTextColor={Theme.colors.border}
+                  placeholderTextColor={Theme.colors.placeholder}
                 />
               </>
             )}
@@ -319,10 +322,11 @@ export default function AddTreatmentScreen() {
             <TextInput
               style={[styles.textInput, styles.textArea]}
               placeholder={currentOption.hint}
+              accessibilityLabel={t('treatment.add.description')}
               value={description}
               onChangeText={setDescription}
               maxLength={TREATMENT_DESCRIPTION_MAX_LENGTH}
-              placeholderTextColor={Theme.colors.border}
+              placeholderTextColor={Theme.colors.placeholder}
               multiline
               numberOfLines={4}
               textAlignVertical="top"
@@ -338,6 +342,7 @@ export default function AddTreatmentScreen() {
                 <Switch
                   value={vitalsPromptEnabled}
                   onValueChange={setVitalsPromptEnabled}
+                  accessibilityLabel={t('treatment.add.vitalsPromptTitle')}
                   trackColor={{ true: Theme.colors.primaryLimeDark, false: Theme.colors.border }}
                 />
               </View>
@@ -382,10 +387,13 @@ const styles = StyleSheet.create({
   },
   iconBtn: {
     padding: 8,
-    width: 44,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerSpacer: {
-    width: 44,
+    width: 48,
   },
   footer: {
     paddingHorizontal: Theme.spacing.l,
@@ -422,8 +430,8 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   typeIconCircle: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',

@@ -48,10 +48,12 @@ function buildColors(colorBlindFriendly: boolean, highContrast: boolean): Senior
       surfaceWhite: '#FFFFFF',
       textDark: '#000000',
       textLight: '#1A1A1A',
+      placeholder: '#1A1A1A',
       border: '#000000',
       primaryLime: '#D6E4FF',
       primaryLimeDark: '#003D99',
       accentOrange: '#CC5500',
+      accentOrangeText: '#7A2E00',
       success: '#003D99',
       schedulePendingBackground: '#FFE082',
       schedulePendingText: '#000000',
@@ -70,10 +72,12 @@ function buildColors(colorBlindFriendly: boolean, highContrast: boolean): Senior
       surfaceWhite: '#FFFFFF',
       textDark: '#000000',
       textLight: '#1A1A1A',
+      placeholder: '#1A1A1A',
       border: '#000000',
       primaryLime: '#D0D0D0',
       primaryLimeDark: '#003366',
       accentOrange: '#994400',
+      accentOrangeText: '#5C2800',
       success: '#003366',
       schedulePendingBackground: '#FFEB3B',
       schedulePendingText: '#000000',
@@ -91,10 +95,12 @@ function buildColors(colorBlindFriendly: boolean, highContrast: boolean): Senior
       surfaceGrey: '#F3F6FA',
       textDark: '#0F172A',
       textLight: '#334155',
+      placeholder: '#334155',
       border: '#1E3A5F',
       primaryLime: '#BFDBFE',
       primaryLimeDark: '#1D4ED8',
       accentOrange: '#C2410C',
+      accentOrangeText: '#9A3412',
       success: '#1D4ED8',
       schedulePendingBackground: '#FEF3C7',
       schedulePendingText: '#78350F',
@@ -173,4 +179,19 @@ export function useDependentDisplay() {
     throw new Error('useDependentDisplay must be used within DependentDisplayProvider');
   }
   return ctx;
+}
+
+/** Bezpieczny odczyt palety seniora poza providerem (np. PIN / SOS). */
+export function useOptionalDependentDisplay(): DependentDisplayContextValue {
+  const ctx = useContext(DependentDisplayContext);
+  if (ctx) return ctx;
+  return {
+    colorBlindFriendly: false,
+    highContrast: false,
+    colors: Theme.colors,
+    setColorBlindFriendly: async () => undefined,
+    setHighContrastMode: async () => undefined,
+    reload: async () => undefined,
+    syncLocalPreferences: async () => undefined,
+  };
 }
