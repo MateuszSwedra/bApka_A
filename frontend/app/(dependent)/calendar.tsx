@@ -28,7 +28,7 @@ export default function DependentCalendarScreen() {
   const bottomPadding = useScreenBottomPadding(Theme.spacing.m);
   const { colors } = useDependentDisplay();
   const selfUserId = useSelfUserId();
-  const { schedules, treatments, refetchFromServer } = useMeds();
+  const { schedules, treatments, calendarDepletionAlerts, refetchFromServer } = useMeds();
   const [weekAnchor, setWeekAnchor] = useState(() => startOfSeniorPlanWindow(new Date()));
   const [showScrollHint, setShowScrollHint] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -100,6 +100,45 @@ export default function DependentCalendarScreen() {
             updateScrollability();
           }}
         >
+          {calendarDepletionAlerts.length > 0 ? (
+            <View
+              style={styles.lowStockSection}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+            >
+              {calendarDepletionAlerts.map((alert, idx) => (
+                <View
+                  key={`senior-low-${alert.inventoryItemName}-${idx}`}
+                  style={[
+                    styles.lowStockBanner,
+                    {
+                      backgroundColor: colors.surfaceSoftOrange,
+                      borderColor: colors.accentOrange,
+                      borderLeftColor: colors.accentOrangeText,
+                    },
+                  ]}
+                >
+                  <MaterialIcons
+                    name="warning-amber"
+                    size={26}
+                    color={colors.accentOrangeText}
+                    style={styles.lowStockIcon}
+                  />
+                  <Text style={[styles.lowStockText, { color: colors.accentOrangeText }]}>
+                    {typeof alert.pillsLeft === 'number'
+                      ? t('caretaker.calendar.alertLowStockDetail', {
+                          name: alert.inventoryItemName,
+                          count: alert.pillsLeft,
+                        })
+                      : t('dependent.calendar.alertDepletion', {
+                          name: alert.inventoryItemName,
+                        })}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           <SeniorWeekPlanView
             weekAnchor={weekAnchor}
             onPrevWeek={() => setWeekAnchor(w => shiftSeniorWeek(w, -1))}
@@ -187,6 +226,29 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: {
     padding: Theme.spacing.m,
+  },
+  lowStockSection: {
+    gap: Theme.spacing.s,
+    marginBottom: Theme.spacing.m,
+  },
+  lowStockBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Theme.spacing.s,
+    borderRadius: Theme.borderRadius.large,
+    borderWidth: 2,
+    borderLeftWidth: 5,
+    paddingHorizontal: Theme.spacing.m,
+    paddingVertical: Theme.spacing.m,
+  },
+  lowStockIcon: {
+    flexShrink: 0,
+  },
+  lowStockText: {
+    flex: 1,
+    fontSize: 19,
+    fontWeight: '800',
+    lineHeight: 25,
   },
   floatingBtn: {
     position: 'absolute',
