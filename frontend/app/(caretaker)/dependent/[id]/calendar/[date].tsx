@@ -31,7 +31,7 @@ export default function DependentCalendarDayScreen() {
 
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleItem | null>(null);
 
-  const { depletionAlerts, schedules, treatments, refetchFromServer, targetUserId } = useMeds();
+  const { calendarDepletionAlerts, schedules, treatments, refetchFromServer, targetUserId } = useMeds();
 
   const dependentId = useMemo(
     () =>
@@ -112,7 +112,7 @@ export default function DependentCalendarDayScreen() {
             onBack={() => router.back()}
             schedules={daySchedules}
             treatments={treatments}
-            depletionAlerts={depletionAlerts}
+            depletionAlerts={calendarDepletionAlerts}
             labelForSchedule={labelForSchedule}
             onEventPress={handleEventPress}
             onSlotPress={handleSlotPress}
@@ -138,7 +138,7 @@ export default function DependentCalendarDayScreen() {
             openAddMedForDependent(dependentId);
           }}
           accessibilityRole="button"
-          accessibilityLabel={t('tabs.calendar')}
+          accessibilityLabel={t('calendar.addActivity')}
         >
           <MaterialIcons name="add" size={28} color={Theme.colors.textDark} style={styles.fabAddIcon} />
         </Pressable>

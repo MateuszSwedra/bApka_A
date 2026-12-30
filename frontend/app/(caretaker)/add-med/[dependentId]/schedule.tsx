@@ -210,10 +210,10 @@ export default function AddScheduleDetailsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
           <MaterialIcons name="arrow-back" size={28} color={Theme.colors.textDark} />
         </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
+        <Text style={styles.headerTitle}>
           {t('schedule.add.pickTimeTitle')}
         </Text>
         <View style={styles.headerSpacer} />

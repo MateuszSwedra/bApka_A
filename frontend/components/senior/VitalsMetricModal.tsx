@@ -6,12 +6,14 @@ import {
   Modal,
   Pressable,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../../constants/theme';
 import { usersAPI } from '../../services/api';
 import type { SeniorSurfaceColors } from '../../context/DependentDisplayContext';
 import { SeniorNumericStepper } from './SeniorNumericStepper';
+import { useTextScale } from '../../hooks/useTextScale';
 
 const DEFAULT_SYS = 120;
 const DEFAULT_DIA = 80;
@@ -33,6 +35,7 @@ export function VitalsMetricModal({
   onSaved,
 }: VitalsMetricModalProps) {
   const { t } = useTranslation();
+  const { largeText } = useTextScale();
   const [sys, setSys] = useState(DEFAULT_SYS);
   const [dia, setDia] = useState(DEFAULT_DIA);
   const [glucose, setGlucose] = useState(DEFAULT_GLUCOSE);
@@ -77,9 +80,10 @@ export function VitalsMetricModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={styles.backdrop} accessibilityViewIsModal>
+      <ScrollView contentContainerStyle={styles.overlay} bounces={false}>
         <View style={[styles.card, { backgroundColor: colors.surfaceWhite, borderColor: colors.border }]}>
-          <Text style={[styles.title, { color: colors.textDark }]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]}>
             {type === 'BP' ? t('dependent.metrics.bp') : t('dependent.metrics.glucose')}
           </Text>
 
@@ -94,8 +98,9 @@ export function VitalsMetricModal({
 
           <View style={styles.fields}>
             {type === 'BP' ? (
-              <View style={styles.bpRow}>
+              <View style={[styles.bpRow, largeText && styles.stacked]}>
                 <SeniorNumericStepper
+                  compact={largeText}
                   label={t('dependent.metrics.systolic')}
                   value={sys}
                   min={90}
@@ -104,8 +109,9 @@ export function VitalsMetricModal({
                   unit={t('dependent.metrics.unitMmHg')}
                   onChange={setSys}
                 />
-                <View style={styles.bpDivider} />
+                {largeText ? null : <View style={styles.bpDivider} />}
                 <SeniorNumericStepper
+                  compact={largeText}
                   label={t('dependent.metrics.diastolic')}
                   value={dia}
                   min={50}
@@ -129,24 +135,29 @@ export function VitalsMetricModal({
             )}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text> : null}
 
-          <View style={styles.actions}>
-            <Pressable
+          <View style={[styles.actions, largeText && styles.stacked]}>
+            <Pressable accessibilityRole="button"
+              accessibilityLabel={t('common.cancel')}
               onPress={onClose}
               style={({ pressed }) => [
                 styles.btnGhost,
+                !largeText && styles.btnShared,
                 { borderColor: colors.border },
                 pressed && { opacity: 0.9 },
               ]}
             >
               <Text style={[styles.btnGhostText, { color: colors.textDark }]}>{t('common.cancel')}</Text>
             </Pressable>
-            <Pressable
+            <Pressable accessibilityRole="button"
+              accessibilityLabel={t('common.save')}
+              accessibilityState={{ disabled: loading }}
               disabled={loading}
               onPress={() => void submit()}
               style={({ pressed }) => [
                 styles.btnPrimary,
+                !largeText && styles.btnShared,
                 { backgroundColor: colors.primaryLimeDark },
                 loading && { opacity: 0.6 },
                 pressed && !loading && { opacity: 0.92 },
@@ -160,6 +171,7 @@ export function VitalsMetricModal({
             </Pressable>
           </View>
         </View>
+      </ScrollView>
       </View>
     </Modal>
   );
@@ -169,6 +181,9 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
+  },
+  overlay: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: Theme.spacing.l,
   },
@@ -230,8 +245,13 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Theme.colors.border,
   },
-  btnGhost: {
+  stacked: {
+    flexDirection: 'column',
+  },
+  btnShared: {
     flex: 1,
+  },
+  btnGhost: {
     paddingVertical: 14,
     borderRadius: Theme.borderRadius.round,
     borderWidth: 2,
@@ -241,7 +261,6 @@ const styles = StyleSheet.create({
   },
   btnGhostText: { fontSize: 18, fontWeight: '700' },
   btnPrimary: {
-    flex: 1,
     paddingVertical: 14,
     borderRadius: Theme.borderRadius.round,
     minHeight: 52,

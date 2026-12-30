@@ -1,9 +1,10 @@
-import type { ScheduleItem } from '../context/MedsContext';
+import type { DepletionAlert, ScheduleItem } from '../context/MedsContext';
 import {
   isoWeekdayFromDateString,
   scheduleAppliesToDate,
   timeToMinutes,
   parseDosagePills,
+  filterScheduledDepletionAlerts,
 } from '../utils/scheduleHelpers';
 
 function sched(partial: Partial<ScheduleItem> & Pick<ScheduleItem, 'type' | 'startDate'>): ScheduleItem {
@@ -76,6 +77,39 @@ describe('scheduleHelpers', () => {
 
     it('extracts digits', () => {
       expect(parseDosagePills('2 tabletki')).toBe(2);
+    });
+  });
+
+  describe('filterScheduledDepletionAlerts', () => {
+    const alertA: DepletionAlert = {
+      date: '2026-12-29',
+      inventoryItemName: 'Acard',
+      pillsLeft: 4,
+      treatmentId: 'med-a',
+    };
+    const alertB: DepletionAlert = {
+      date: '2026-12-29',
+      inventoryItemName: 'Witamina D',
+      pillsLeft: 2,
+      treatmentId: 'med-b',
+    };
+
+    it('hides alerts when no activity with the medication is in the calendar', () => {
+      expect(filterScheduledDepletionAlerts([alertA, alertB], [])).toEqual([]);
+      expect(
+        filterScheduledDepletionAlerts(
+          [alertA],
+          [sched({ type: 'REGULAR', startDate: '2026-12-29', treatmentId: 'med-other' })],
+        ),
+      ).toEqual([]);
+    });
+
+    it('shows alert once an activity for that medication is added to the calendar', () => {
+      const result = filterScheduledDepletionAlerts(
+        [alertA, alertB],
+        [sched({ type: 'REGULAR', startDate: '2026-12-29', treatmentId: 'med-a' })],
+      );
+      expect(result).toEqual([alertA]);
     });
   });
 });

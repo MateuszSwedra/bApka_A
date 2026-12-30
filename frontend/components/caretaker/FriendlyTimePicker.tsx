@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { formatTimeParts, parseTimeParts } from '../TimeScrollPicker';
 import { useTranslation } from 'react-i18next';
 import { isTimeBeforeMin } from '../../utils/scheduleDateHelpers';
@@ -40,6 +41,7 @@ function clampToMin(h: number, m: number, min?: MinTime): { hour: number; minute
 export const FriendlyTimePicker = React.forwardRef<FriendlyTimePickerRef, Props>(
   function FriendlyTimePicker({ hour, minute, onHourChange, onMinuteChange, minTime }, ref) {
     const { t } = useTranslation();
+    const { largeText } = useTextScale();
 
     React.useImperativeHandle(ref, () => ({
       getTime: () => clampToMin(hour, minute, minTime),
@@ -122,7 +124,7 @@ export const FriendlyTimePicker = React.forwardRef<FriendlyTimePickerRef, Props>
 
     return (
       <View style={styles.card}>
-        <Text style={styles.bigTime}>{display}</Text>
+        <Text style={styles.bigTime} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{display}</Text>
         <Text style={styles.hint}>{t('schedule.add.timeHint')}</Text>
 
         {visiblePresets.length > 0 ? (
@@ -136,7 +138,7 @@ export const FriendlyTimePicker = React.forwardRef<FriendlyTimePickerRef, Props>
               {visiblePresets.map(time => {
                 const active = presetActive(time);
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={time}
                     onPress={() => applyPreset(time)}
                     style={[styles.presetChip, active && styles.presetChipActive]}
@@ -149,7 +151,7 @@ export const FriendlyTimePicker = React.forwardRef<FriendlyTimePickerRef, Props>
           </>
         ) : null}
 
-        <View style={styles.steppersRow}>
+        <View style={[styles.steppersRow, largeText && styles.steppersStacked]}>
           <Stepper
             label={t('common.hour')}
             value={hour}
@@ -232,8 +234,10 @@ function Stepper({
     setDraft(clamped.toString().padStart(2, '0'));
   };
 
+  const { largeText } = useTextScale();
+
   return (
-      <View style={styles.stepperCol}>
+      <View style={largeText ? null : styles.stepperCol}>
       <Text style={styles.stepperLabel}>{label}</Text>
       <View style={styles.stepperFrame}>
         <Pressable
@@ -241,6 +245,7 @@ function Stepper({
           disabled={minusDisabled}
           style={[styles.stepBtn, styles.stepBtnLeft, minusDisabled && styles.stepBtnDisabled]}
           accessibilityRole="button"
+          accessibilityLabel={`${label} −`}
         >
           <MaterialIcons
             name="remove"
@@ -270,6 +275,7 @@ function Stepper({
           onPress={onPlus}
           style={[styles.stepBtn, styles.stepBtnRight]}
           accessibilityRole="button"
+          accessibilityLabel={`${label} +`}
         >
           <MaterialIcons name="add" size={22} color={Theme.colors.primaryLimeDark} />
         </Pressable>
@@ -321,7 +327,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.surfaceWhite,
     borderWidth: 1,
     borderColor: Theme.colors.border,
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
   },
   presetChipActive: {
@@ -346,6 +352,11 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.s,
     width: '100%',
   },
+  steppersStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: Theme.spacing.m,
+  },
   stepperCol: {
     flex: 1,
     minWidth: 0,
@@ -367,10 +378,10 @@ const styles = StyleSheet.create({
     borderRadius: Theme.borderRadius.medium,
     overflow: 'hidden',
     backgroundColor: Theme.colors.surfaceWhite,
-    minHeight: 44,
+    minHeight: 48,
   },
   stepBtn: {
-    width: 40,
+    width: 48,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Theme.colors.surfaceWhite,

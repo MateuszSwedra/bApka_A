@@ -22,6 +22,7 @@ import {
 } from '../constants/notificationSounds';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { LoadingStatus } from '../components/a11y/LoadingStatus';
 import {
   getMedicationSoundChoice,
   getSosSoundChoice,
@@ -126,7 +127,7 @@ export default function NotificationSoundSettingsScreen() {
           const description = t(`sounds.${id}.description`);
           return (
             <View key={id} style={styles.optionRow}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => void onSelect(id)}
                 style={({ pressed }) => [
                   styles.optionCard,
@@ -144,7 +145,7 @@ export default function NotificationSoundSettingsScreen() {
                   <Text style={styles.optionDesc}>{description}</Text>
                 </View>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => void onPreview(id)}
                 style={({ pressed }) => [styles.previewBtn, pressed && styles.previewBtnPressed]}
                 accessibilityLabel={t('sounds.a11yPreview', { label })}
@@ -197,7 +198,7 @@ export default function NotificationSoundSettingsScreen() {
             <MaterialIcons name="notifications-active" size={14} color={Theme.colors.primaryLimeDark} />
             <Text style={styles.badgeText}>{t('sounds.screenTitle')}</Text>
           </View>
-          <Text style={styles.heroTitle}>{t('sounds.screenTitle')}</Text>
+          <Text accessibilityRole="header" style={styles.heroTitle}>{t('sounds.screenTitle')}</Text>
           <Text style={styles.heroSubtitle}>
             {userRole === 'DEPENDENT'
               ? t('sounds.sectionMedicationSubtitleDependent')
@@ -206,7 +207,7 @@ export default function NotificationSoundSettingsScreen() {
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} style={styles.loader} />
+          <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} style={styles.loader} />
         ) : (
           <>
             {renderSoundGroup(
@@ -274,8 +275,8 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   backBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
@@ -343,8 +344,8 @@ const styles = StyleSheet.create({
     marginBottom: Theme.spacing.m,
   },
   sectionIconWrap: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     justifyContent: 'center',

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../../constants/theme';
 import { usersAPI } from '../../services/api';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 import {
   applyAppLanguage,
   getStoredAppLanguagePreference,
@@ -161,7 +162,7 @@ export default function CaretakerSettingsScreen() {
     const rowPreviewKey = `${kind}-${soundId}`;
     return (
       <View key={`${kind}-${soundId}`} style={styles.soundRow}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void onSelect(soundId)}
           style={[styles.soundCard, selected && styles.soundCardSelected]}
         >
@@ -175,7 +176,7 @@ export default function CaretakerSettingsScreen() {
             <Text style={styles.rowSub}>{hint}</Text>
           </View>
         </Pressable>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void onPreview(soundId, kind)}
           style={styles.previewBtn}
           accessibilityLabel={t('sounds.a11yPreview', { label })}
@@ -202,13 +203,13 @@ export default function CaretakerSettingsScreen() {
         >
           <MaterialIcons name="arrow-back" size={24} color={Theme.colors.primaryLimeDark} />
         </Pressable>
-        <Text style={styles.title}>{t('tabs.settings')}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('tabs.settings')}</Text>
         <View style={styles.backBtn} />
       </View>
 
       {loading ? (
-        <ActivityIndicator
-          size="large"
+        <LoadingStatus
+          label={t('common.loading')}
           color={Theme.colors.primaryLimeDark}
           style={{ marginTop: 32 }}
         />
@@ -247,7 +248,7 @@ export default function CaretakerSettingsScreen() {
               {(['pl', 'en'] as AppLanguage[]).map(lang => {
                 const selected = language === lang;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={lang}
                     disabled={savingLang}
                     onPress={() => void saveLanguage(lang)}
@@ -318,8 +319,8 @@ const styles = StyleSheet.create({
     paddingBottom: Theme.spacing.m,
   },
   backBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',

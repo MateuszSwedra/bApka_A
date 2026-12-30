@@ -6,7 +6,12 @@ import {
   Pressable,
   Platform,
   Alert,
+  useWindowDimensions,
+  ScrollView,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Theme } from '../../constants/theme';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -40,11 +45,13 @@ import { useForegroundDataRefresh } from '../../hooks/useForegroundDataRefresh';
 import { treatmentTypeForSchedule } from '../../utils/scheduleTreatmentType';
 import { seniorActionTileContent } from '../../utils/seniorActionTile';
 import { phoneIntactWordsStyle, phoneIntactWordsTextProps } from '../../utils/phoneText';
+import { useTextScale } from '../../hooks/useTextScale';
 import {
   canSubmitMarkTaken,
   canSubmitMood,
   resolveMedPressAction,
 } from '../../utils/seniorHomeInteractions';
+import { announceForAccessibility } from '../../utils/a11y';
 
 const DEFAULT_TILE_COLORS = {
   medActive: '#2E7D32',
@@ -57,7 +64,11 @@ const DEFAULT_TILE_COLORS = {
 
 export default function DependentDashboard() {
   const { t } = useTranslation();
-  const bottomPadding = useScreenBottomPadding(Theme.spacing.s);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+  const { largeText } = useTextScale();
+  const bottomPadding = useScreenBottomPadding(landscape ? Theme.spacing.xs : Theme.spacing.s);
   const { logout } = useAuth();
   const { colors, colorBlindFriendly, highContrast, reload } = useDependentDisplay();
   const selfUserId = useSelfUserId();
@@ -83,9 +94,9 @@ export default function DependentDashboard() {
     if (colorBlindFriendly || highContrast) {
       return {
         medActive: colors.primaryLimeDark,
-        medInactive: '#94A3B8',
+        medInactive: '#CFD8DC',
         moodActive: colors.accentOrange,
-        moodInactive: '#CBD5E1',
+        moodInactive: '#CFD8DC',
         schedule: colors.primaryLimeDark,
         sos: '#B91C1C',
       };
@@ -148,25 +159,6 @@ export default function DependentDashboard() {
     [moodEnabled, moodCheckTimes, completedMoodSlots, now],
   );
 
-  const lowStockMeds = useMemo(
-    () =>
-      treatments.filter(
-        t =>
-          t.type === 'MEDICATION' &&
-          (t.currentPills ?? t.totalPills ?? 999) <= 10,
-      ),
-    [treatments],
-  );
-
-  const lowMedWarning = useMemo(() => {
-    if (lowStockMeds.length > 0) {
-      return t('dependent.home.lowMedToday', {
-        names: lowStockMeds.map(a => a.name).join(', '),
-      });
-    }
-    return null;
-  }, [lowStockMeds, t]);
-
   const handleLogout = async () => {
     await logout();
     if (Platform.OS === 'web') {
@@ -200,7 +192,7 @@ export default function DependentDashboard() {
   };
 
   const confirmMed = async () => {
-    if (!canSubmitMarkTaken(mainState.kind)) return;
+    if (!canSubmitMarkTaken(mainState.kind) || !('scheduleId' in mainState)) return;
     const scheduleId = mainState.scheduleId;
     setMedConfirmVisible(false);
     try {
@@ -208,9 +200,11 @@ export default function DependentDashboard() {
       await markScheduleCompletedForDate(todayStr, scheduleId);
       await refetchFromServer();
       await loadCompleted();
+      void announceForAccessibility(t('common.success'));
       maybeShowVitalsForm(scheduleId);
     } catch {
       Alert.alert(t('common.error'), t('dependent.errorMarkTaken'));
+      void announceForAccessibility(t('dependent.errorMarkTaken'));
     }
   };
 
@@ -221,7 +215,7 @@ export default function DependentDashboard() {
 
   const onMoodPick = async (mood: 'sad' | 'neutral' | 'happy') => {
     setMoodPickerVisible(false);
-    if (!canSubmitMood(moodState.kind)) return;
+    if (!canSubmitMood(moodState.kind) || !('slotTime' in moodState)) return;
     try {
       await usersAPI.updateMood(mood);
       await markMoodSlotCompletedForDate(todayStr, moodState.slotTime);
@@ -236,8 +230,10 @@ export default function DependentDashboard() {
     try {
       await usersAPI.createSos();
       Alert.alert(t('dependent.sosTitle'), t('dependent.sosSent'));
+      void announceForAccessibility(t('dependent.sosSent'));
     } catch {
       Alert.alert(t('common.error'), t('dependent.sosError'));
+      void announceForAccessibility(t('dependent.sosError'));
     }
   };
 
@@ -331,59 +327,112 @@ export default function DependentDashboard() {
         ].join('\n')
       : '';
 
+  const tileIconSize = landscape ? 36 : 48;
+
+  // Duża czcionka w pionie: imię dostaje własny wiersz, żeby nie łamało się w środku słowa.
+  const nameBelowButtons = largeText && !landscape;
+  const nameHeading = (
+    <View style={nameBelowButtons ? styles.headerNameRow : styles.headerCenter}>
+      <Text
+        accessibilityRole="header"
+        style={[
+          styles.seniorName,
+          (landscape || largeText) && styles.seniorNameLandscape,
+          { color: colors.textDark },
+        ]}
+      >
+        {seniorName}
+      </Text>
+    </View>
+  );
+
+  const gridStyle = [
+    styles.grid,
+    landscape && styles.gridLandscape,
+    {
+      paddingBottom: largeText ? Theme.spacing.s : bottomPadding,
+      paddingLeft: Math.max(insets.left, Theme.spacing.m),
+      paddingRight: Math.max(insets.right, Theme.spacing.m),
+    },
+  ];
+  // Przy dużej czcionce kafelki idą jeden pod drugim, a ekran można przewinąć.
+  const tileLayout = largeText
+    ? landscape
+      ? styles.tileLarge
+      : [styles.tileLarge, styles.tileFullWidth]
+    : landscape && styles.tileLandscape;
+
+  // Przy dużej czcionce SOS jest przypięty na dole, żeby był widoczny bez przewijania.
+  const sosTile = (
+    <Pressable
+      onPress={() => setSosConfirmVisible(true)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('dependent.sosTitle')}. ${t('dependent.home.sosSub')}`}
+      style={({ pressed }) => [
+        styles.tile,
+        largeText ? styles.sosPinned : tileLayout,
+        { backgroundColor: tileColors.sos, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
+        pressed && styles.pressed,
+      ]}
+    >
+      <MaterialIcons name="emergency" size={tileIconSize} color="#FFFFFF" />
+      <View style={largeText ? styles.sosPinnedText : styles.tileTextBlock}>
+        <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
+          {t('dependent.sosTitle')}
+        </Text>
+        <Text style={[styles.tileLine1, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
+          {t('dependent.home.sosSub')}
+        </Text>
+      </View>
+    </Pressable>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.surfaceGrey }]}>
-      <View style={[styles.header, { backgroundColor: colors.surfaceWhite, borderBottomColor: colors.border }]}>
+      <View
+        style={[
+          styles.header,
+          landscape && styles.headerLandscape,
+          largeText && styles.headerLarge,
+          {
+            backgroundColor: colors.surfaceWhite,
+            borderBottomColor: colors.border,
+            paddingTop: Math.max(insets.top, landscape ? Theme.spacing.s : Theme.spacing.l),
+            paddingLeft: Math.max(insets.left, Theme.spacing.l),
+            paddingRight: Math.max(insets.right, Theme.spacing.l),
+          },
+        ]}
+      >
         <Pressable
           onPress={() => router.push('/(dependent)/account' as never)}
           style={[styles.iconBtn, { backgroundColor: colors.surfaceWhite, borderWidth: 1, borderColor: colors.border }]}
+          accessibilityRole="button"
           accessibilityLabel={t('dependent.account.infoA11y')}
         >
           <MaterialIcons name="info-outline" size={28} color={colors.primaryLimeDark} />
         </Pressable>
-        <View style={styles.headerCenter}>
-          <Text style={[styles.seniorName, { color: colors.textDark }]}>{seniorName}</Text>
-          {lowStockMeds.length > 0 ? (
-            <View style={[styles.lowMedBox, { borderColor: colors.accentOrange }]}>
-              <View style={styles.lowMedTopRow}>
-                <MaterialIcons name="warning-amber" size={18} color={colors.accentOrange} />
-                <Text style={[styles.lowMedWarning, { color: colors.accentOrange }]} numberOfLines={2}>
-                  {lowMedWarning}
-                </Text>
-              </View>
-              <View style={styles.stockMarginRow}>
-                {lowStockMeds.map(med => (
-                  <View
-                    key={med.id}
-                    style={[styles.stockMarginBadge, { borderColor: colors.accentOrange }]}
-                  >
-                    <Text style={[styles.stockMarginCount, { color: colors.accentOrange }]}>
-                      {med.currentPills ?? med.totalPills ?? 0}
-                    </Text>
-                    <Text style={styles.stockMarginName} numberOfLines={1}>
-                      {med.name}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-        </View>
+        {nameBelowButtons ? null : nameHeading}
         <Pressable
           onPress={handleLogout}
           style={[styles.iconBtn, { backgroundColor: colors.surfaceSoftOrange }]}
+          accessibilityRole="button"
           accessibilityLabel={t('hybrid.logout')}
         >
-          <MaterialIcons name="logout" size={28} color={colors.accentOrange} />
+          <MaterialIcons name="logout" size={28} color={colors.accentOrangeText} />
         </Pressable>
+        {nameBelowButtons ? nameHeading : null}
       </View>
 
-      <View style={[styles.grid, { paddingBottom: bottomPadding }]}>
+      <TileGrid scrollable={largeText} style={gridStyle}>
         <Pressable
           onPress={onMedPress}
           disabled={!medPressEnabled}
+          accessibilityRole="button"
+          accessibilityLabel={`${medTitle}. ${medLine1}${medLine2 ? `. ${medLine2}` : ''}`}
+          accessibilityState={{ disabled: !medPressEnabled }}
           style={({ pressed }) => [
             styles.tile,
+            tileLayout,
             !moodEnabled && styles.tileFullWidth,
             {
               backgroundColor: medActive ? actionTile.accent : tileColors.medInactive,
@@ -400,28 +449,26 @@ export default function DependentDashboard() {
         >
           <MaterialIcons
             name={actionTile.icon}
-            size={48}
-            color={medActive ? '#FFFFFF' : '#546E7A'}
+            size={tileIconSize}
+            color={medActive ? '#FFFFFF' : '#1B3C53'}
           />
           <View style={styles.tileTextBlock}>
             <Text
-              style={[styles.tileTitle, { color: medActive ? '#FFFFFF' : '#37474F' }]}
+              style={[styles.tileTitle, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
               {...phoneIntactWordsTextProps()}
             >
               {medTitle}
             </Text>
             <Text
-              style={[styles.tileLine1, { color: medActive ? '#FFFFFF' : '#455A64' }]}
+              style={[styles.tileLine1, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
               {...phoneIntactWordsTextProps()}
             >
               {medLine1}
             </Text>
             {medLine2 ? (
               <Text
-                style={[styles.tileLine2, { color: medActive ? '#E8F5E9' : '#607D8B' }]}
+                style={[styles.tileLine2, { color: medActive ? '#FFFFFF' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
-                numberOfLines={1}
-                ellipsizeMode="tail"
               >
                 {medLine2}
               </Text>
@@ -433,8 +480,12 @@ export default function DependentDashboard() {
           <Pressable
             onPress={onMoodPress}
             disabled={!moodActive}
+            accessibilityRole="button"
+            accessibilityLabel={`${moodTitle}. ${moodLine1}${moodLine2 ? `. ${moodLine2}` : ''}`}
+            accessibilityState={{ disabled: !moodActive }}
             style={({ pressed }) => [
               styles.tile,
+              tileLayout,
               {
                 backgroundColor: moodActive ? tileColors.moodActive : tileColors.moodInactive,
                 borderColor: moodActive
@@ -451,20 +502,20 @@ export default function DependentDashboard() {
             <MoodIcon mood="happy" size="lg" selected={moodActive} />
             <View style={styles.tileTextBlock}>
               <Text
-                style={[styles.tileTitle, { color: moodActive ? '#3E2723' : '#546E7A' }]}
+                style={[styles.tileTitle, { color: moodActive ? '#3E2723' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
               >
                 {moodTitle}
               </Text>
               <Text
-                style={[styles.tileLine1, { color: moodActive ? '#3E2723' : '#607D8B' }]}
+                style={[styles.tileLine1, { color: moodActive ? '#3E2723' : '#1B3C53' }]}
                 {...phoneIntactWordsTextProps()}
               >
                 {moodLine1}
               </Text>
               {moodLine2 ? (
                 <Text
-                  style={[styles.tileLine2, { color: moodActive ? '#3E2723' : '#607D8B' }]}
+                  style={[styles.tileLine2, { color: moodActive ? '#3E2723' : '#1B3C53' }]}
                   {...phoneIntactWordsTextProps()}
                 >
                   {moodLine2}
@@ -476,13 +527,16 @@ export default function DependentDashboard() {
 
         <Pressable
           onPress={() => router.push('/(dependent)/calendar' as any)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('dependent.home.schedule')}. ${t('dependent.home.scheduleSub')}`}
           style={({ pressed }) => [
             styles.tile,
+            tileLayout,
             { backgroundColor: tileColors.schedule, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
             pressed && styles.pressed,
           ]}
         >
-          <MaterialIcons name="calendar-month" size={48} color="#FFFFFF" />
+          <MaterialIcons name="calendar-month" size={tileIconSize} color="#FFFFFF" />
           <View style={styles.tileTextBlock}>
             <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
               {t('dependent.home.schedule')}
@@ -490,30 +544,27 @@ export default function DependentDashboard() {
           </View>
         </Pressable>
 
-        <Pressable
-          onPress={() => setSosConfirmVisible(true)}
-          style={({ pressed }) => [
-            styles.tile,
-            { backgroundColor: tileColors.sos, borderColor: colors.border, borderWidth: colors.mainButtonBorderWidth ?? 3 },
-            pressed && styles.pressed,
+        {largeText ? null : sosTile}
+      </TileGrid>
+      {largeText ? (
+        <View
+          style={[
+            styles.sosBar,
+            {
+              paddingBottom: bottomPadding,
+              paddingLeft: Math.max(insets.left, Theme.spacing.m),
+              paddingRight: Math.max(insets.right, Theme.spacing.m),
+            },
           ]}
         >
-          <MaterialIcons name="emergency" size={48} color="#FFFFFF" />
-          <View style={styles.tileTextBlock}>
-            <Text style={[styles.tileTitle, { color: '#FFFFFF' }]} {...phoneIntactWordsTextProps()}>
-              {t('dependent.sosTitle')}
-            </Text>
-            <Text style={[styles.tileLine1, { color: '#FFEBEE' }]} {...phoneIntactWordsTextProps()}>
-              {t('dependent.home.sosSub')}
-            </Text>
-          </View>
-        </Pressable>
-      </View>
+          {sosTile}
+        </View>
+      ) : null}
 
       <SeniorConfirmModal
         visible={medConfirmVisible}
         title={t('dependent.home.confirmTitle')}
-        message={medConfirmMessage}
+        message={`${medConfirmMessage}\n${t('dependent.home.confirmHelp')}`}
         onConfirm={() => void confirmMed()}
         onCancel={() => setMedConfirmVisible(false)}
         confirmColor={tileColors.medActive}
@@ -533,7 +584,7 @@ export default function DependentDashboard() {
       <SeniorConfirmModal
         visible={sosConfirmVisible}
         title={t('dependent.sosTitle')}
-        message={t('dependent.home.sosConfirm')}
+        message={`${t('dependent.home.sosConfirm')} ${t('dependent.home.sosHelp')}`}
         onConfirm={onSosConfirm}
         onCancel={() => setSosConfirmVisible(false)}
         confirmColor={tileColors.sos}
@@ -555,18 +606,50 @@ export default function DependentDashboard() {
   );
 }
 
+/** Siatka na cały ekran, a przy dużej czcionce przewijana, żeby żaden kafelek nie zniknął. */
+function TileGrid({
+  scrollable,
+  style,
+  children,
+}: {
+  scrollable: boolean;
+  style: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+}) {
+  if (!scrollable) return <View style={[style, styles.gridFixed]}>{children}</View>;
+  return (
+    <ScrollView style={styles.gridScroll} contentContainerStyle={[style, styles.gridScrollContent]}>
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Theme.spacing.l,
-    paddingTop: Theme.spacing.xxl,
+    paddingTop: Theme.spacing.l,
     paddingBottom: Theme.spacing.m,
     borderBottomWidth: 2,
+    zIndex: 2,
+    elevation: 2,
+    flexShrink: 0,
+  },
+  headerLandscape: {
+    paddingBottom: Theme.spacing.s,
+  },
+  headerLarge: {
+    flexWrap: 'wrap',
+  },
+  headerNameRow: {
+    width: '100%',
+    marginTop: Theme.spacing.s,
   },
   headerCenter: {
     flex: 1,
@@ -576,69 +659,33 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: '900',
   },
-  lowMedWarning: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
-  lowMedBox: {
-    marginTop: 8,
-    borderWidth: 1.5,
-    borderRadius: Theme.borderRadius.large,
-    backgroundColor: '#FFF7ED',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  lowMedTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  stockMarginRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-    justifyContent: 'flex-start',
-  },
-  stockMarginBadge: {
-    minWidth: 62,
-    maxWidth: 110,
-    borderWidth: 1.5,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    backgroundColor: Theme.colors.surfaceWhite,
-  },
-  stockMarginCount: {
-    fontSize: 16,
-    fontWeight: '900',
-    textAlign: 'left',
-    lineHeight: 18,
-  },
-  stockMarginName: {
-    marginTop: 2,
-    fontSize: 11,
-    color: Theme.colors.textLight,
-    lineHeight: 13,
+  seniorNameLandscape: {
+    fontSize: 22,
   },
   iconBtn: {
     padding: Theme.spacing.s,
     borderRadius: Theme.borderRadius.round,
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   grid: {
-    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     padding: Theme.spacing.m,
     gap: Theme.spacing.m,
-    alignContent: 'center',
+    alignContent: 'stretch',
     justifyContent: 'center',
+  },
+  gridLandscape: {
+    paddingVertical: Theme.spacing.s,
+    gap: Theme.spacing.s,
   },
   tile: {
     width: '47%',
-    minHeight: 200,
+    flexGrow: 1,
+    minHeight: 160,
     borderRadius: Theme.borderRadius.xlarge,
     padding: Theme.spacing.s,
     justifyContent: 'center',
@@ -646,8 +693,42 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.xs,
     overflow: 'hidden',
   },
+  tileLandscape: {
+    minHeight: 0,
+    maxHeight: '48%',
+    paddingVertical: Theme.spacing.xs,
+  },
   tileFullWidth: {
     width: '100%',
+  },
+  tileLarge: {
+    minHeight: 120,
+    paddingVertical: Theme.spacing.m,
+    overflow: 'visible',
+  },
+  sosBar: {
+    paddingTop: Theme.spacing.s,
+  },
+  sosPinned: {
+    width: '100%',
+    flexGrow: 0,
+    flexDirection: 'row',
+    minHeight: 72,
+    gap: Theme.spacing.s,
+  },
+  sosPinnedText: {
+    flexShrink: 1,
+    alignItems: 'center',
+  },
+  gridFixed: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  gridScroll: {
+    flex: 1,
+  },
+  gridScrollContent: {
+    flexGrow: 1,
   },
   tileActive: {
     shadowColor: '#000',

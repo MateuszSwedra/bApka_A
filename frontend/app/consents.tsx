@@ -171,18 +171,20 @@ export default function ConsentsScreen() {
 
   return (
     <View style={styles.screen}>
-      <Pressable
-        onPress={handleBack}
-        style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-      >
-        <MaterialCommunityIcons
-          name="chevron-left"
-          size={28}
-          color={OnboardingPalette.surface}
-        />
-      </Pressable>
+      <View style={styles.backRow}>
+        <Pressable
+          onPress={handleBack}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
+          <MaterialCommunityIcons
+            name="chevron-left"
+            size={28}
+            color={OnboardingPalette.surface}
+          />
+        </Pressable>
+      </View>
 
       <ScrollView
         style={styles.scroll}
@@ -197,7 +199,7 @@ export default function ConsentsScreen() {
           resizeMode="contain"
         />
 
-        <Text style={styles.title}>{t('consents.title')}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('consents.title')}</Text>
 
         <Text style={styles.sectionTitle}>{t('consents.privacy.title')}</Text>
         <Text style={styles.body}>{t('consents.privacy.body')}</Text>
@@ -232,6 +234,7 @@ export default function ConsentsScreen() {
               <Switch
                 value={analytics}
                 onValueChange={setAnalytics}
+                accessibilityLabel={t('consents.granular.analytics')}
                 trackColor={{
                   false: OnboardingPalette.surfaceMuted,
                   true: OnboardingPalette.primary + '99',
@@ -244,6 +247,7 @@ export default function ConsentsScreen() {
               <Switch
                 value={tailored}
                 onValueChange={setTailored}
+                accessibilityLabel={t('consents.granular.tailored')}
                 trackColor={{
                   false: OnboardingPalette.surfaceMuted,
                   true: OnboardingPalette.primary + '99',
@@ -251,7 +255,7 @@ export default function ConsentsScreen() {
                 thumbColor={OnboardingPalette.surface}
               />
             </View>
-            <Pressable onPress={() => setGranular(false)} style={styles.backLink}>
+            <Pressable accessibilityRole="button" onPress={() => setGranular(false)} style={styles.backLink}>
               <Text style={styles.backLinkText}>{t('consents.granular.backSimple')}</Text>
             </Pressable>
           </View>
@@ -264,6 +268,8 @@ export default function ConsentsScreen() {
         <Pressable
           onPress={() => void handleAccept()}
           disabled={!canContinue}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canContinue }}
           style={({ pressed }) => [
             styles.ctaShadowWrap,
             !canContinue && styles.ctaShadowWrapDisabled,
@@ -287,7 +293,7 @@ export default function ConsentsScreen() {
         </Pressable>
 
         {!granular && (
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => setGranular(true)}
             style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.75 }]}
           >
@@ -303,15 +309,15 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: OnboardingPalette.background,
-    paddingTop: Platform.OS === 'ios' ? 56 : 40,
+    paddingTop: Platform.OS === 'ios' ? 56 : 16,
+  },
+  backRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   backBtn: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 52 : 36,
-    left: 16,
-    zIndex: 10,
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     backgroundColor: OnboardingPalette.primaryDark,
     alignItems: 'center',
@@ -327,7 +333,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 24,
-    paddingTop: 52,
+    paddingTop: 8,
     paddingBottom: Theme.spacing.l,
     flexGrow: 1,
   },
@@ -423,6 +429,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+    minHeight: 48,
     marginBottom: 16,
   },
   switchLabel: {

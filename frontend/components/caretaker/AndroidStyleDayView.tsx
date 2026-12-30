@@ -24,6 +24,7 @@ import {
   isCalendarDayInPast,
 } from '../../utils/scheduleDateHelpers';
 import { parseYmdLocal } from '../../utils/ymdDate';
+import { useTextScale } from '../../hooks/useTextScale';
 import type { CalendarDepletionAlert } from './AndroidStyleMonthCalendar';
 const HOUR_HEIGHT = 64;
 const HOURS = 24;
@@ -65,6 +66,10 @@ export function AndroidStyleDayView({
 }: Props) {
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
+  // Godziny i wydarzenia rosną razem z czcionką z ustawień telefonu.
+  const { scale } = useTextScale();
+  const hourHeight = Math.round(HOUR_HEIGHT * scale);
+  const timeGutter = Math.round(TIME_GUTTER * scale);
   const scrollBottomPadding = Theme.spacing.xl;
   const [activeSlotHour, setActiveSlotHour] = useState<number | null>(null);
   const [timelineWidth, setTimelineWidth] = useState(0);
@@ -101,7 +106,7 @@ export function AndroidStyleDayView({
     [depletionAlerts, dateStr],
   );
 
-  const timelineHeight = HOURS * HOUR_HEIGHT;
+  const timelineHeight = HOURS * hourHeight;
   const internalScrollRef = useRef<ScrollView>(null);
   const internalContentRef = useRef<View>(null);
   const scrollRef = scrollRefProp ?? internalScrollRef;
@@ -110,8 +115,8 @@ export function AndroidStyleDayView({
   const nowLineTop = useMemo(() => {
     if (!dayIsToday) return null;
     const now = new Date();
-    return ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_HEIGHT;
-  }, [dayIsToday, dateStr]);
+    return ((now.getHours() * 60 + now.getMinutes()) / 60) * hourHeight;
+  }, [dayIsToday, dateStr, hourHeight]);
 
   const onTimelineLayout = useCallback((e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
@@ -128,19 +133,19 @@ export function AndroidStyleDayView({
     let y = 0;
     if (dayIsToday) {
       const now = new Date();
-      y = Math.max(0, now.getHours() * HOUR_HEIGHT - HOUR_HEIGHT * 2);
+      y = Math.max(0, now.getHours() * hourHeight - hourHeight * 2);
     } else if (daySchedules.length > 0) {
       const firstMin = timeToMinutes(daySchedules[0].time);
-      y = Math.max(0, (firstMin / 60) * HOUR_HEIGHT - HOUR_HEIGHT);
+      y = Math.max(0, (firstMin / 60) * hourHeight - hourHeight);
     }
     const timer = setTimeout(() => scrollRef.current?.scrollTo({ y, animated: false }), 80);
     return () => clearTimeout(timer);
-  }, [dateStr, scrollRef, dayIsToday, daySchedules]);
+  }, [dateStr, scrollRef, dayIsToday, daySchedules, hourHeight]);
 
   const effectiveTimelineWidth = timelineWidth > 0 ? timelineWidth : windowWidth - Theme.spacing.m;
 
   const positionedEvents = useMemo(() => {
-    const colLeft = TIME_GUTTER + EVENT_COL_PAD;
+    const colLeft = timeGutter + EVENT_COL_PAD;
     const colWidth = Math.max(0, effectiveTimelineWidth - colLeft - EVENT_COL_RIGHT);
 
     type TimedEvent = {
@@ -211,8 +216,8 @@ export function AndroidStyleDayView({
           : colWidth;
 
       for (const ev of placed) {
-        const top = (ev.startMin / 60) * HOUR_HEIGHT;
-        const height = Math.max((EVENT_DURATION_MIN / 60) * HOUR_HEIGHT, MIN_EVENT_HEIGHT);
+        const top = (ev.startMin / 60) * hourHeight;
+        const height = Math.max((EVENT_DURATION_MIN / 60) * hourHeight, MIN_EVENT_HEIGHT);
         const sch = ev.sch;
         const treatment = resolveTreatment(sch);
         const treatmentType = treatment?.type;
@@ -233,7 +238,7 @@ export function AndroidStyleDayView({
     }
 
     return result;
-  }, [daySchedules, labelForSchedule, resolveTreatment, effectiveTimelineWidth]);
+  }, [daySchedules, labelForSchedule, resolveTreatment, effectiveTimelineWidth, hourHeight, timeGutter]);
 
   return (
     <View style={styles.root}>
@@ -253,11 +258,40 @@ export function AndroidStyleDayView({
       </View>
 
       <View style={styles.dayHeaderRow}>
-        <View style={styles.dayHeaderGutter}>
+        <View style={[styles.dayHeaderGutter, { minWidth: timeGutter }]}>
           <Text style={styles.dayHeaderText}>{dayHeader}</Text>
         </View>
         <View style={styles.dayHeaderLine} />
       </View>
+
+      {dayAlerts.length > 0 ? (
+        <View
+          style={styles.pinnedAlertsWrap}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
+          {dayAlerts.map((alert, i) => (
+            <View key={`alert-${alert.inventoryItemName}-${i}`} style={styles.pinnedAlertBanner}>
+              <MaterialIcons
+                name="warning-amber"
+                size={18}
+                color={Theme.colors.accentOrangeText}
+                style={styles.pinnedAlertIcon}
+              />
+              <Text style={styles.pinnedAlertText}>
+                {typeof alert.pillsLeft === 'number'
+                  ? t('caretaker.calendar.alertLowStockDetail', {
+                      name: alert.inventoryItemName,
+                      count: alert.pillsLeft,
+                    })
+                  : t('caretaker.calendar.alertDepletionWithName', {
+                      name: alert.inventoryItemName,
+                    })}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <ScrollView
         ref={scrollRef}
@@ -266,27 +300,6 @@ export function AndroidStyleDayView({
         showsVerticalScrollIndicator
       >
         <View ref={timelineContentRef} collapsable={false}>
-          {dayAlerts.length > 0 ? (
-            <View style={styles.allDayRow}>
-              <View style={styles.timeGutter}>
-                <Text style={styles.allDayLabel}>{t('calendar.allDay')}</Text>
-              </View>
-              <View style={styles.allDayEvents}>
-                {dayAlerts.map((alert, i) => (
-                  <View key={`alert-${i}`} style={[styles.allDayChip, styles.allDayChipAlert]}>
-                    <Text style={styles.allDayChipText} numberOfLines={1} ellipsizeMode="tail">
-                      {typeof alert.pillsLeft === 'number'
-                        ? `${alert.inventoryItemName} · ${alert.pillsLeft}`
-                        : t('caretaker.calendar.alertDepletionWithName', {
-                            name: alert.inventoryItemName,
-                          })}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-
           <View
             style={[styles.timeline, { height: timelineHeight }]}
             onLayout={onTimelineLayout}
@@ -295,17 +308,18 @@ export function AndroidStyleDayView({
               <View
                 key={`grid-${hour}`}
                 pointerEvents="none"
-                style={[styles.hourGridRow, { top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }]}
+                style={[styles.hourGridRow, { top: hour * hourHeight, height: hourHeight }]}
               >
-                <Text style={styles.hourLabel}>{hourLabel(hour)}</Text>
+                <Text style={[styles.hourLabel, { width: timeGutter, marginTop: -Math.round(7 * scale) }]}>{hourLabel(hour)}</Text>
                 <View style={styles.hourLine} />
               </View>
             ))}
             {onSlotPress
               ? Array.from({ length: HOURS }, (_, hour) => {
                   const hourRowStyle: ViewStyle = {
-                    top: hour * HOUR_HEIGHT,
-                    height: HOUR_HEIGHT,
+                    top: hour * hourHeight,
+                    height: hourHeight,
+                    left: timeGutter,
                   };
                   const slotPast = !dayIsPast && isCalendarHourSlotInPast(dateStr, hour);
 
@@ -341,7 +355,7 @@ export function AndroidStyleDayView({
             {nowLineTop != null ? (
               <View
                 pointerEvents="none"
-                style={[styles.nowLine, { top: nowLineTop }]}
+                style={[styles.nowLine, { top: nowLineTop, left: timeGutter - 5 }]}
               >
                 <View style={styles.nowDot} />
                 <View style={styles.nowBar} />
@@ -355,7 +369,7 @@ export function AndroidStyleDayView({
                 const eventPast = isScheduleItemInPast(dateStr, sch.time);
 
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={sch.id}
                     style={[
                       styles.timedEvent,
@@ -366,7 +380,7 @@ export function AndroidStyleDayView({
                         width,
                         backgroundColor: accent,
                       },
-                      eventPast && styles.timedEventPast,
+                      eventPast && [styles.timedEventPast, { borderColor: accent, borderLeftColor: accent }],
                     ]}
                     onPress={() => {
                       if (eventPast) return;
@@ -374,10 +388,17 @@ export function AndroidStyleDayView({
                     }}
                     disabled={!onEventPress}
                   >
-                    <Text style={styles.timedEventText} numberOfLines={2} ellipsizeMode="tail">
+                    <Text
+                      style={[styles.timedEventText, eventPast && styles.timedEventTextPast]}
+                      numberOfLines={2}
+                      ellipsizeMode="tail"
+                    >
                       {label}
                     </Text>
-                    <Text style={styles.timedEventTime} numberOfLines={1}>
+                    <Text
+                      style={[styles.timedEventTime, eventPast && styles.timedEventTextPast]}
+                      numberOfLines={1}
+                    >
                       {sch.time}
                     </Text>
                   </Pressable>
@@ -430,7 +451,7 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.calendarCanvas,
   },
   dayHeaderGutter: {
-    width: TIME_GUTTER,
+    paddingRight: Theme.spacing.xs,
     paddingLeft: Theme.spacing.s,
   },
   dayHeaderText: {
@@ -447,42 +468,36 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
-  allDayRow: {
-    flexDirection: 'row',
-    minHeight: 44,
+  pinnedAlertsWrap: {
+    backgroundColor: Theme.colors.calendarCanvas,
+    paddingHorizontal: Theme.spacing.s,
+    paddingVertical: Theme.spacing.xs,
+    gap: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Theme.colors.border,
-    backgroundColor: Theme.colors.calendarCell,
   },
-  timeGutter: {
-    width: TIME_GUTTER,
-    justifyContent: 'center',
-    paddingLeft: Theme.spacing.s,
+  pinnedAlertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Theme.spacing.s,
+    backgroundColor: '#FFF7E8',
+    borderRadius: Theme.borderRadius.small,
+    borderWidth: 1,
+    borderColor: Theme.colors.accentOrange,
+    borderLeftWidth: 4,
+    borderLeftColor: Theme.colors.accentOrangeText,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
-  allDayLabel: {
-    fontSize: 10,
-    color: Theme.colors.textLight,
-    fontWeight: '600',
+  pinnedAlertIcon: {
+    flexShrink: 0,
   },
-  allDayEvents: {
+  pinnedAlertText: {
     flex: 1,
-    paddingVertical: 6,
-    paddingRight: Theme.spacing.s,
-    gap: 4,
-  },
-  allDayChip: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    backgroundColor: Theme.colors.primaryLimeDark,
-  },
-  allDayChipAlert: {
-    backgroundColor: Theme.colors.accentOrange,
-  },
-  allDayChipText: {
-    fontSize: Theme.typography.small,
-    fontWeight: '600',
-    color: Theme.colors.surfaceWhite,
+    fontSize: Theme.typography.caption,
+    fontWeight: '700',
+    color: Theme.colors.accentOrangeText,
+    lineHeight: 19,
   },
   timeline: {
     position: 'relative',
@@ -499,10 +514,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   hourLabel: {
-    width: TIME_GUTTER,
     paddingLeft: Theme.spacing.s,
-    marginTop: -7,
-    fontSize: 11,
+    fontSize: 12,
     color: Theme.colors.textLight,
     fontWeight: '600',
   },
@@ -514,7 +527,6 @@ const styles = StyleSheet.create({
   },
   hourSlot: {
     position: 'absolute',
-    left: TIME_GUTTER,
     right: 0,
     zIndex: 1,
   },
@@ -536,7 +548,6 @@ const styles = StyleSheet.create({
   },
   nowLine: {
     position: 'absolute',
-    left: TIME_GUTTER - 5,
     right: Theme.spacing.s,
     flexDirection: 'row',
     alignItems: 'center',
@@ -546,13 +557,13 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: Theme.colors.accentOrange,
+    backgroundColor: Theme.colors.accentOrangeGraphic,
     marginRight: 2,
   },
   nowBar: {
     flex: 1,
     height: 2,
-    backgroundColor: Theme.colors.accentOrange,
+    backgroundColor: Theme.colors.accentOrangeGraphic,
   },
   eventsLayer: {
     position: 'absolute',
@@ -577,8 +588,16 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 2,
   },
+  /** Minione aktywności: jasne tło z obramowaniem zamiast przezroczystości, która psuła kontrast. */
   timedEventPast: {
-    opacity: 0.55,
+    backgroundColor: Theme.colors.surfaceGrey,
+    borderWidth: 1,
+    borderLeftWidth: 3,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  timedEventTextPast: {
+    color: Theme.colors.textLight,
   },
   timedEventText: {
     fontSize: Theme.typography.small,
@@ -587,8 +606,8 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   timedEventTime: {
-    fontSize: 10,
-    color: 'rgba(255,255,255,0.9)',
+    fontSize: 12,
+    color: Theme.colors.surfaceWhite,
     marginTop: 2,
     fontWeight: '600',
   },

@@ -86,6 +86,9 @@ export function HybridTakeMedCard({
     <Pressable
       onPress={onPress}
       disabled={disabled || !active}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: Boolean(disabled || !active) }}
       style={({ pressed }) => [
         styles.card,
         {
@@ -122,15 +125,13 @@ export function HybridTakeMedCard({
         <Text
           style={[styles.line2, { color: colors.textLight }, active && styles.line2Active]}
           {...phoneIntactWordsTextProps()}
-          numberOfLines={1}
-          ellipsizeMode="tail"
         >
           {line2}
         </Text>
       ) : null}
       {active ? (
-        <View style={[styles.ctaPill, { backgroundColor: colors.accentOrange }]}>
-          <Text style={[styles.ctaText, { color: colors.surfaceWhite }]}>{t('hybrid.takeMedCta')}</Text>
+        <View style={[styles.ctaPill, { backgroundColor: colors.surfaceWhite }]}>
+          <Text style={[styles.ctaText, { color: colors.textDark }]}>{t('hybrid.takeMedCta')}</Text>
         </View>
       ) : null}
     </Pressable>

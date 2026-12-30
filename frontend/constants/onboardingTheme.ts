@@ -8,9 +8,9 @@ export const OnboardingPalette = {
   surfaceMuted: '#D2C1B6',
   surface: '#FFFFFF',
   textPrimary: '#1B3C53',
-  textSecondary: 'rgba(27, 60, 83, 0.65)',
-  /** Placeholder w polach tekstowych — stały hex (lepiej na Androidzie niż rgba). */
-  placeholder: '#8A9BA8',
+  textSecondary: '#3D5A70',
+  /** Placeholder w polach tekstowych — kontrast AA na kremowym tle. */
+  placeholder: '#3D5A70',
   /** Średni ton marki (gradient + akcenty) */
   primary: '#456882',
   /** Ciemny ton marki */
@@ -19,9 +19,10 @@ export const OnboardingPalette = {
   navy: '#1B3C53',
   /** Małe akcenty (obramowania, ikony) */
   accent: '#E9A43D',
+  accentText: '#8A4B08',
   /** Alias pod istniejące importy `orange` */
   orange: '#E9A43D',
-  border: 'rgba(27, 60, 83, 0.14)',
+  border: '#5A7384',
 } as const;
 
 /** Główny motyw marki - gradient */

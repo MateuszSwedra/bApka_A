@@ -17,7 +17,6 @@ import {
   isCurrentSeniorWeek,
 } from '../../utils/seniorWeekPlan';
 import { seniorActivityNameForSchedule } from '../../utils/seniorActivityLabel';
-import type { CalendarDepletionAlert } from '../caretaker/AndroidStyleMonthCalendar';
 
 type Props = {
   weekAnchor: Date;
@@ -26,7 +25,6 @@ type Props = {
   onThisWeek: () => void;
   schedules: ScheduleItem[];
   treatments: Treatment[];
-  depletionAlerts: CalendarDepletionAlert[];
   colors: SeniorSurfaceColors;
 };
 
@@ -37,7 +35,6 @@ export function SeniorWeekPlanView({
   onThisWeek,
   schedules,
   treatments,
-  depletionAlerts,
   colors,
 }: Props) {
   const { t } = useTranslation();
@@ -84,7 +81,6 @@ export function SeniorWeekPlanView({
         const daySchedules = schedules
           .filter(s => scheduleAppliesToDate(s, dateStr))
           .sort((a, b) => a.time.localeCompare(b.time));
-        const dayAlerts = depletionAlerts.filter(a => a.date === dateStr);
         const today = isToday(day);
         const weekdayKey = String(isoWeekdayFromDate(day));
 
@@ -113,19 +109,7 @@ export function SeniorWeekPlanView({
               ) : null}
             </View>
 
-            {dayAlerts.map((alert, idx) => (
-              <View
-                key={`alert-${idx}`}
-                style={[styles.alertRow, { borderColor: colors.accentOrange }]}
-              >
-                <MaterialIcons name="shopping-cart" size={24} color={colors.accentOrange} />
-                <Text style={[styles.alertText, { color: colors.accentOrange }]}>
-                  {t('dependent.calendar.alertBuyPack', { name: alert.inventoryItemName })}
-                </Text>
-              </View>
-            ))}
-
-            {daySchedules.length === 0 && dayAlerts.length === 0 ? (
+            {daySchedules.length === 0 ? (
               <Text style={[styles.emptyDay, { color: colors.textLight }]}>
                 {t('dependent.calendar.emptyDay')}
               </Text>
@@ -242,19 +226,6 @@ const styles = StyleSheet.create({
   todayBadgeText: {
     fontSize: 14,
     fontWeight: '800',
-  },
-  alertRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Theme.spacing.s,
-    borderWidth: 1.5,
-    borderRadius: Theme.borderRadius.medium,
-    padding: Theme.spacing.s,
-  },
-  alertText: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: '700',
   },
   emptyDay: {
     fontSize: 18,

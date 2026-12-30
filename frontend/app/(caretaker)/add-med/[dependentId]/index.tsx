@@ -80,7 +80,7 @@ export default function PickActivityScreen() {
   return (
     <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
           <MaterialIcons name="close" size={28} color={Theme.colors.textDark} />
         </Pressable>
         <Text style={styles.headerTitle}>{t('schedule.add.pickActivityTitle')}</Text>
@@ -101,7 +101,7 @@ export default function PickActivityScreen() {
         ) : null}
 
         <View style={styles.list}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={handleOpenAddTreatment}
             style={styles.addRow}
             accessibilityLabel={t('schedule.add.a11yAddActivity')}
@@ -116,7 +116,7 @@ export default function PickActivityScreen() {
             const vis = TREATMENT_VISUAL[item.type];
             const selected = selectedId === item.id;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={item.id}
                 onPress={() => setSelectedId(item.id)}
                 style={[
@@ -129,10 +129,10 @@ export default function PickActivityScreen() {
                   <MaterialIcons name={vis.icon} size={24} color={vis.accent} />
                 </View>
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
+                  <Text style={styles.rowTitle}>
                     {item.name}
                   </Text>
-                  <Text style={styles.rowSubtitle} numberOfLines={1}>
+                  <Text style={styles.rowSubtitle}>
                     {getTreatmentGroupLabel(item.type)}
                   </Text>
                 </View>
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   emptyHint: {
     width: '100%',
     textAlign: 'center',
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     fontSize: Theme.typography.caption,
     marginBottom: Theme.spacing.m,
     lineHeight: 20,

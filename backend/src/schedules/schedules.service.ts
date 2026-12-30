@@ -10,7 +10,10 @@ import {
 import { buildDoseStatsPayload } from './dose-stats.build';
 
 import { DOSE_CONFIRMATION_WINDOW_MINUTES } from '../common/dose-windows';
-import { isMedicationInventory } from '../inventory/inventory-depletion';
+import {
+  isMedicationInventory,
+  parseDosagePills,
+} from '../inventory/inventory-depletion';
 import { CreateScheduleDto } from './dto/create-schedule.dto';
 import { UpdateScheduleDto } from './dto/update-schedule.dto';
 
@@ -43,6 +46,39 @@ export class SchedulesService {
       return scheduledAtOnLocalDay(time);
     }
     return scheduledAtOnLocalDay('00:00');
+  }
+
+  /** Odejmuje ze stanu tyle tabletek, ile ustawiono w dawce harmonogramu. */
+  private pillsToSubtract(scheduleDosage?: string | null, inventoryPillsPerDose?: number | null): number {
+    if (scheduleDosage?.trim()) {
+      return parseDosagePills(scheduleDosage);
+    }
+    return inventoryPillsPerDose && inventoryPillsPerDose > 0 ? inventoryPillsPerDose : 1;
+  }
+
+  private async decrementInventoryForTakenDose(
+    inventoryId: string,
+    scheduleDosage?: string | null,
+  ): Promise<void> {
+    const inv = await this.prisma.inventory.findUnique({
+      where: { id: inventoryId },
+      select: {
+        currentPills: true,
+        totalPills: true,
+        pillsPerDose: true,
+        type: true,
+      },
+    });
+    if (!inv || !isMedicationInventory(inv.type)) return;
+
+    const perDose = this.pillsToSubtract(scheduleDosage, inv.pillsPerDose);
+    const cur = inv.currentPills ?? inv.totalPills ?? 0;
+    const next = Math.max(0, cur - perDose);
+    await this.prisma.inventory.update({
+      where: { id: inventoryId },
+      data: { currentPills: next },
+    });
+    await this.notifications.processInventoryAlerts(inventoryId);
   }
 
   async create(actorId: string, userId: string, data: CreateScheduleDto) {
@@ -248,32 +284,8 @@ export class SchedulesService {
       });
 
       // Zapas: odejmujemy tylko raz, gdy PENDING -> TAKEN/LATE.
-      if (!wasCompleted && willBeCompleted) {
-        const schedule = await this.prisma.schedule.findUnique({
-          where: { id: scheduleId },
-          select: { inventoryId: true },
-        });
-        if (schedule?.inventoryId) {
-          const inv = await this.prisma.inventory.findUnique({
-            where: { id: schedule.inventoryId },
-            select: {
-              currentPills: true,
-              totalPills: true,
-              pillsPerDose: true,
-              type: true,
-            },
-          });
-          if (inv && isMedicationInventory(inv.type)) {
-            const perDose = inv.pillsPerDose ?? 1;
-            const cur = inv.currentPills ?? inv.totalPills ?? 0;
-            const next = Math.max(0, cur - perDose);
-            await this.prisma.inventory.update({
-              where: { id: schedule.inventoryId },
-              data: { currentPills: next },
-            });
-            await this.notifications.processInventoryAlerts(schedule.inventoryId);
-          }
-        }
+      if (!wasCompleted && willBeCompleted && schedule.inventoryId) {
+        await this.decrementInventoryForTakenDose(schedule.inventoryId, schedule.dosage);
       }
 
       await notifyCaretakersIfNeeded(newStatus, previousStatus);
@@ -292,28 +304,8 @@ export class SchedulesService {
       });
 
       // Zapas: jeśli od razu tworzymy wpis jako TAKEN/LATE, odejmujemy raz.
-      if (isCompletionStatus(newStatus)) {
-        if (schedule?.inventoryId) {
-          const inv = await this.prisma.inventory.findUnique({
-            where: { id: schedule.inventoryId },
-            select: {
-              currentPills: true,
-              totalPills: true,
-              pillsPerDose: true,
-              type: true,
-            },
-          });
-          if (inv && isMedicationInventory(inv.type)) {
-            const perDose = inv.pillsPerDose ?? 1;
-            const cur = inv.currentPills ?? inv.totalPills ?? 0;
-            const next = Math.max(0, cur - perDose);
-            await this.prisma.inventory.update({
-              where: { id: schedule.inventoryId },
-              data: { currentPills: next },
-            });
-            await this.notifications.processInventoryAlerts(schedule.inventoryId);
-          }
-        }
+      if (isCompletionStatus(newStatus) && schedule.inventoryId) {
+        await this.decrementInventoryForTakenDose(schedule.inventoryId, schedule.dosage);
       }
 
       await notifyCaretakersIfNeeded(newStatus, null);

@@ -5,10 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../../../constants/theme';
 import { useDependentDisplay } from '../../../context/DependentDisplayContext';
+import { ScalableTabBar } from '../../../components/navigation/ScalableTabBar';
+import { useTextScale } from '../../../hooks/useTextScale';
 
 export default function HybridTabsLayout() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { scale } = useTextScale();
   const { colors } = useDependentDisplay();
   const tabBarBottom =
     Platform.OS === 'android' ? Math.max(insets.bottom, 28) : Math.max(insets.bottom, 8);
@@ -16,21 +19,22 @@ export default function HybridTabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Tabs
+        tabBar={props => <ScalableTabBar {...props} />}
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.accentOrange,
+          tabBarActiveTintColor: colors.accentOrangeText,
           tabBarInactiveTintColor: colors.textLight,
           tabBarStyle: {
             borderTopWidth: 1,
             borderTopColor: colors.border,
-            height: 56 + tabBarBottom,
+            height: Math.round(56 + (scale - 1) * 24) + tabBarBottom,
             paddingBottom: tabBarBottom,
             paddingTop: 8,
             backgroundColor: colors.background,
             elevation: 0,
           },
           tabBarLabelStyle: {
-            fontSize: Theme.typography.small,
+            fontSize: Theme.typography.caption,
             fontWeight: '600',
           },
         }}

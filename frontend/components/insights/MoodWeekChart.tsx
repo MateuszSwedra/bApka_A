@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { MoodIcon } from '../mood/MoodIcon';
 import type { MoodDayCell } from '../../utils/moodWeekChart';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   days: MoodDayCell[];
@@ -10,8 +12,10 @@ type Props = {
 };
 
 export function MoodWeekChart({ days, subtitle }: Props) {
+  const { t } = useTranslation();
   const scrollRef = useRef<ScrollView>(null);
-  const useScroll = days.length > 7;
+  const { scale, largeText } = useTextScale();
+  const useScroll = days.length > 7 || largeText;
   const colMinWidth = days.length <= 7 ? undefined : 44;
 
   useEffect(() => {
@@ -25,19 +29,26 @@ export function MoodWeekChart({ days, subtitle }: Props) {
   if (days.length === 0) return null;
 
   const row = (
-    <View style={[styles.row, useScroll && styles.rowScroll]}>
+    <View style={largeText ? styles.rowLarge : [styles.row, useScroll && styles.rowScroll]}>
       {days.map(day => (
         <View
           key={day.dayKey}
-          style={[styles.col, colMinWidth != null && { minWidth: colMinWidth }]}
+          style={
+            largeText
+              ? [styles.colBase, { width: Math.round(72 * scale) }]
+              : [styles.colBase, styles.col, colMinWidth != null && { minWidth: colMinWidth }]
+          }
         >
-          <Text style={styles.dayLabel} numberOfLines={1}>
+          <Text style={styles.dayLabel}>
             {day.dayLabel}
           </Text>
           {day.mood ? (
-            <MoodIcon mood={day.mood} size="sm" />
+            <View style={styles.moodCell} accessible accessibilityLabel={`${day.dayLabel}: ${t(`mood.${day.mood}`)}`}>
+              <MoodIcon mood={day.mood} size="sm" />
+              <Text style={styles.moodLabel}>{t(`mood.${day.mood}`)}</Text>
+            </View>
           ) : (
-            <View style={styles.emptyIcon} accessibilityLabel="—">
+            <View style={styles.emptyIcon} accessibilityLabel={`${day.dayLabel}: ${t('mood.none')}`}>
               <View style={styles.emptyFace} />
             </View>
           )}
@@ -93,11 +104,21 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'flex-end',
   },
-  col: {
-    flex: 1,
+  rowLarge: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  colBase: {
     alignItems: 'center',
     gap: 10,
+  },
+  col: {
+    flex: 1,
     minWidth: 0,
+  },
+  moodCell: {
+    alignItems: 'center',
   },
   dayLabel: {
     fontSize: Theme.typography.caption,
@@ -114,6 +135,13 @@ const styles = StyleSheet.create({
     borderColor: Theme.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  moodLabel: {
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '700',
+    color: Theme.colors.textDark,
+    textAlign: 'center',
   },
   emptyFace: {
     width: 10,

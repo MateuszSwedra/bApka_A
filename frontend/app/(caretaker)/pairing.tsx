@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ActivityIndicator,
   Platform,
   Alert,
   Pressable,
@@ -16,10 +15,13 @@ import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HugeButton } from '../../components/HugeButton';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import { isAuthApiError, usersAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useScreenBottomPadding } from '../../utils/safeAreaInsets';
+import { announceForAccessibility } from '../../utils/a11y';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 
 const showAlert = (title: string, message: string) => {
   if (Platform.OS === 'web') {
@@ -36,6 +38,7 @@ function formatPinDisplay(pin: string): string {
 export default function CaretakerPairingScreen() {
   const { t } = useTranslation();
   const { logout } = useAuth();
+  const { largeText } = useTextScale();
   const { width: screenWidth } = useWindowDimensions();
   const pinFontSize = screenWidth < 380 ? 40 : screenWidth < 420 ? 48 : 56;
   const pinLetterSpacing = screenWidth < 380 ? 2 : 4;
@@ -74,6 +77,7 @@ export default function CaretakerPairingScreen() {
     await Clipboard.setStringAsync(pinCode);
     setCopied(true);
     showAlert(t('caretaker.pairing.alertCopiedTitle'), t('caretaker.pairing.alertCopiedMessage'));
+    void announceForAccessibility(t('caretaker.pairing.alertCopiedMessage'));
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -100,12 +104,12 @@ export default function CaretakerPairingScreen() {
             <MaterialIcons name="verified-user" size={14} color={Theme.colors.primaryLimeDark} />
             <Text style={styles.badgeText}>{t('caretaker.dashboard.badge')}</Text>
           </View>
-          <Text style={styles.title}>{t('caretaker.pairing.title')}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t('caretaker.pairing.title')}</Text>
           <Text style={styles.subtitle}>{t('caretaker.pairing.instructions')}</Text>
         </View>
 
         {isLoading ? (
-          <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} style={styles.loader} />
+          <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} style={styles.loader} />
         ) : (
           <>
             <View style={styles.card}>
@@ -113,12 +117,11 @@ export default function CaretakerPairingScreen() {
               <View style={styles.pinPanel}>
                 <Text style={styles.pinLabel}>{t('pairing.enterPin.title')}</Text>
                 <View style={styles.pinRowWrap}>
-                  <View style={styles.pinRow}>
+                  <View style={[styles.pinRow, largeText && styles.pinRowStacked]}>
                     <Text
                       selectable
-                      numberOfLines={1}
-                      adjustsFontSizeToFit={Platform.OS === 'ios'}
-                      minimumFontScale={0.7}
+                      // Przy dużej czcionce kod dzieli się na dwie trójki zamiast ucinać.
+                      {...(largeText ? null : { numberOfLines: 1 })}
                       style={[
                         styles.pin,
                         { fontSize: pinFontSize, letterSpacing: pinLetterSpacing },
@@ -268,6 +271,9 @@ const styles = StyleSheet.create({
     gap: Theme.spacing.s,
     width: '100%',
     flexWrap: 'nowrap',
+  },
+  pinRowStacked: {
+    flexDirection: 'column',
   },
   pin: {
     flexShrink: 1,

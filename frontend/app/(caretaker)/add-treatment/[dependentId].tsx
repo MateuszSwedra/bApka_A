@@ -17,7 +17,11 @@ import { debugLog } from '../../../utils/debugLog';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Theme } from '../../../constants/theme';
 import { useMeds } from '../../../context/MedsContext';
-import { TreatmentType } from '../../../constants/treatmentVisuals';
+import {
+  TREATMENT_TYPE_ORDER,
+  TREATMENT_VISUAL,
+  type TreatmentType,
+} from '../../../constants/treatmentVisuals';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getScreenBottomPadding } from '../../../utils/safeAreaInsets';
@@ -49,33 +53,8 @@ interface TypeOption {
   hint: string;
 }
 
-const TYPE_OPTION_META: Omit<TypeOption, 'label' | 'defaultName' | 'hint'>[] = [
-  {
-    type: 'MEDICATION',
-    icon: 'medication',
-    accent: Theme.colors.primaryLimeDark,
-  },
-  {
-    type: 'BLOOD_SUGAR',
-    icon: 'water-drop',
-    accent: '#C0392B',
-  },
-  {
-    type: 'BLOOD_PRESSURE',
-    icon: 'monitor-heart',
-    accent: '#8E44AD',
-  },
-  {
-    type: 'EXERCISE',
-    icon: 'directions-run',
-    accent: '#27AE60',
-  },
-  {
-    type: 'CUSTOM',
-    icon: 'stars',
-    accent: Theme.colors.accentOrange,
-  },
-];
+const TYPE_OPTION_META: Omit<TypeOption, 'label' | 'defaultName' | 'hint'>[] =
+  TREATMENT_TYPE_ORDER.map(type => ({ type, ...TREATMENT_VISUAL[type] }));
 
 export default function AddTreatmentScreen() {
   const { t } = useTranslation();
@@ -214,9 +193,10 @@ export default function AddTreatmentScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => (currentOption ? handleBackToTypes() : router.back())}
           style={styles.iconBtn}
+          accessibilityLabel={currentOption ? t('common.back') : t('common.close')}
         >
           <MaterialIcons
             name={currentOption ? 'arrow-back' : 'close'}
@@ -224,7 +204,7 @@ export default function AddTreatmentScreen() {
             color={Theme.colors.textDark}
           />
         </Pressable>
-        <Text style={styles.headerTitle}>
+        <Text accessibilityRole="header" style={styles.headerTitle}>
           {currentOption ? currentOption.label : t('treatment.add.title')}
         </Text>
         <View style={styles.headerSpacer} />
@@ -241,7 +221,7 @@ export default function AddTreatmentScreen() {
           <>
             <Text style={styles.lead}>{t('treatment.add.lead')}</Text>
             {typeOptions.map(option => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={option.type}
                 onPress={() => handleSelectType(option)}
                 style={({ pressed }) => [
@@ -289,15 +269,16 @@ export default function AddTreatmentScreen() {
               style={styles.textInput}
               placeholder={
                 currentOption.type === 'CUSTOM'
-                  ? 'np. Rehabilitacja kolana'
+                  ? t('treatment.add.placeholderCustom')
                   : currentOption.type === 'MEDICATION'
-                  ? 'np. Acard 75mg'
-                  : 'np. Pomiar poranny'
+                  ? t('treatment.add.placeholderMedication')
+                  : t('treatment.add.placeholderOther')
               }
+              accessibilityLabel={t('treatment.add.name')}
               value={name}
               onChangeText={setName}
               maxLength={TREATMENT_NAME_MAX_LENGTH}
-              placeholderTextColor={Theme.colors.border}
+              placeholderTextColor={Theme.colors.placeholder}
             />
 
             {currentOption.type === 'MEDICATION' && (
@@ -306,11 +287,12 @@ export default function AddTreatmentScreen() {
                 <TextInput
                   style={styles.textInput}
                   placeholder={t('treatment.edit.placeholderPills')}
+                  accessibilityLabel={t('treatment.add.pillsInPack')}
                   value={pillsStr}
                   onChangeText={text => setPillsStr(clampTreatmentPillsInput(text))}
                   keyboardType="number-pad"
                   maxLength={TREATMENT_PILLS_MAX_DIGITS}
-                  placeholderTextColor={Theme.colors.border}
+                  placeholderTextColor={Theme.colors.placeholder}
                 />
               </>
             )}
@@ -319,10 +301,11 @@ export default function AddTreatmentScreen() {
             <TextInput
               style={[styles.textInput, styles.textArea]}
               placeholder={currentOption.hint}
+              accessibilityLabel={t('treatment.add.description')}
               value={description}
               onChangeText={setDescription}
               maxLength={TREATMENT_DESCRIPTION_MAX_LENGTH}
-              placeholderTextColor={Theme.colors.border}
+              placeholderTextColor={Theme.colors.placeholder}
               multiline
               numberOfLines={4}
               textAlignVertical="top"
@@ -338,6 +321,7 @@ export default function AddTreatmentScreen() {
                 <Switch
                   value={vitalsPromptEnabled}
                   onValueChange={setVitalsPromptEnabled}
+                  accessibilityLabel={t('treatment.add.vitalsPromptTitle')}
                   trackColor={{ true: Theme.colors.primaryLimeDark, false: Theme.colors.border }}
                 />
               </View>
@@ -382,10 +366,13 @@ const styles = StyleSheet.create({
   },
   iconBtn: {
     padding: 8,
-    width: 44,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerSpacer: {
-    width: 44,
+    width: 48,
   },
   footer: {
     paddingHorizontal: Theme.spacing.l,
@@ -422,8 +409,8 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   typeIconCircle: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',

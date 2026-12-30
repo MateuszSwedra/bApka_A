@@ -60,6 +60,7 @@ export function ConsentPreferencesCard({
           value={analytics}
           disabled={busy}
           onValueChange={onChangeAnalytics}
+          accessibilityLabel={t('consents.granular.analytics')}
           trackColor={{ true: colors.trackOn, false: colors.trackOff }}
         />
       </View>
@@ -77,6 +78,7 @@ export function ConsentPreferencesCard({
           value={tailoredContent}
           disabled={busy}
           onValueChange={onChangeTailored}
+          accessibilityLabel={t('consents.granular.tailored')}
           trackColor={{ true: colors.trackOn, false: colors.trackOff }}
         />
       </View>

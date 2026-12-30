@@ -57,6 +57,7 @@ export default function DependentInsightsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [doseStats, setDoseStats] = useState<DoseStatsResponse | null>(null);
   const [moodHistory, setMoodHistory] = useState<MoodHistoryResponse | null>(null);
+  const [moodEnabled, setMoodEnabled] = useState(true);
   const [vitalsEntryEnabled, setVitalsEntryEnabled] = useState(false);
 
   const computeRange = useCallback(
@@ -96,15 +97,18 @@ export default function DependentInsightsScreen() {
 
         setDoseStats(statsResult.status === 'fulfilled' ? statsResult.value : null);
         setMoodHistory(moodResult.status === 'fulfilled' ? moodResult.value : null);
+        let nextMoodEnabled = true;
         if (depsResult.status === 'fulfilled' && Array.isArray(depsResult.value)) {
           const dep = depsResult.value.find((d: { id?: string }) => d.id === dependentId);
           setVitalsEntryEnabled(dep?.vitalsEntryEnabled ?? false);
+          nextMoodEnabled = dep?.moodEnabled ?? true;
+          setMoodEnabled(nextMoodEnabled);
         }
 
         // Jeśli nie udało się pobrać niczego - pokaż błąd; jeśli tylko część, pokazujemy to co mamy.
         if (
           (statsResult.status === 'rejected' || !statsResult.value) &&
-          moodResult.status === 'rejected'
+          (!nextMoodEnabled || moodResult.status === 'rejected')
         ) {
           setError(t('caretaker.insights.errorGeneric'));
         }
@@ -193,13 +197,16 @@ export default function DependentInsightsScreen() {
           { paddingTop: topInset + Theme.spacing.l, paddingBottom: scrollBottomPadding },
         ]}
       >
-        <Text style={styles.title}>{t('caretaker.insights.title')}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{t('caretaker.insights.title')}</Text>
 
         <View style={[styles.rangeSwitcherWrap, styles.rangeSwitcher]}>
           {(['today', 'week', 'month'] as RangeKey[]).map((key) => {
             const active = key === range;
             return (
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={renderRangeLabel(key)}
+                accessibilityState={{ selected: active }}
                 key={key}
                 onPress={() => onChangeRange(key)}
                 style={[
@@ -228,13 +235,13 @@ export default function DependentInsightsScreen() {
 
         {loading && (
           <View style={styles.loadingBox}>
-            <ActivityIndicator color={Theme.colors.accentOrange} />
+            <ActivityIndicator color={Theme.colors.accentOrangeText} />
             <Text style={styles.loadingText}>{t('caretaker.insights.loading')}</Text>
           </View>
         )}
 
         {error && !loading && (
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={styles.errorText} accessibilityLiveRegion="polite">{error}</Text>
         )}
 
         {!loading && !error && (
@@ -246,12 +253,14 @@ export default function DependentInsightsScreen() {
               toIso={rangeBounds.toIso}
             />
 
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>{t('caretaker.insights.sectionMood')}</Text>
+            {moodEnabled ? (
+              <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardTitle}>{t('caretaker.insights.sectionMood')}</Text>
+                </View>
+                {renderMoodChart()}
               </View>
-              {renderMoodChart()}
-            </View>
+            ) : null}
 
             <VitalsInsightsCharts
               userId={dependentId}
@@ -292,9 +301,11 @@ const styles = StyleSheet.create({
   },
   rangeChip: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: 8,
     borderRadius: 999,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   rangeChipActive: {
     backgroundColor: Theme.colors.surfaceWhite,

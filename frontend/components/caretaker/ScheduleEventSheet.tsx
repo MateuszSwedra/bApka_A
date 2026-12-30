@@ -151,7 +151,7 @@ export function ScheduleEventSheet({ schedule, label, visible, onClose }: Props)
       >
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
           <View style={styles.headerSpacer} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
+          <Text accessibilityRole="header" style={styles.headerTitle}>
             {label}
           </Text>
           <Pressable
@@ -192,7 +192,7 @@ export function ScheduleEventSheet({ schedule, label, visible, onClose }: Props)
           {confirmDelete ? (
             <Text style={styles.confirmHint}>{t('calendar.deleteConfirmMessage')}</Text>
           ) : null}
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.btn, styles.btnPrimary, confirmDelete && styles.btnMuted]}
             onPress={() => void handleSave()}
             disabled={saving || confirmDelete}

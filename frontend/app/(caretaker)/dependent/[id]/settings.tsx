@@ -19,6 +19,7 @@ import { Theme } from '../../../../constants/theme';
 import { usersAPI } from '../../../../services/api';
 import { ConfirmPhraseModal } from '../../../../components/ConfirmPhraseModal';
 import { DependentProfileHeader } from '../../../../components/caretaker/DependentProfileHeader';
+import { LoadingStatus } from '../../../../components/a11y/LoadingStatus';
 import type { NotificationSoundChoiceId } from '../../../../constants/notificationSounds';
 import {
   NOTIFICATION_SOUND_CHOICE_IDS,
@@ -164,7 +165,7 @@ export default function DependentSettingsScreen() {
     const rowPreviewKey = `med-${soundId}`;
     return (
       <View key={soundId} style={styles.soundRow}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void patchDependent({ medicationSoundChoice: soundId }, `sound-${soundId}`)}
           style={[styles.soundCard, selected && styles.soundCardSelected]}
         >
@@ -178,7 +179,7 @@ export default function DependentSettingsScreen() {
             <Text style={styles.rowSub}>{hint}</Text>
           </View>
         </Pressable>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => void onPreview(soundId)}
           style={styles.previewBtn}
           accessibilityLabel={t('sounds.a11yPreview', { label })}
@@ -203,7 +204,7 @@ export default function DependentSettingsScreen() {
       />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: scrollBottomPadding }]} keyboardShouldPersistTaps="handled">
         {loading ? (
-          <ActivityIndicator size="large" color={Theme.colors.primaryLimeDark} style={{ marginTop: 32 }} />
+          <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} style={{ marginTop: 32 }} />
         ) : (
           <>
             <Text style={styles.sectionTitle}>{t('caretaker.settings.seniorSection')}</Text>
@@ -218,6 +219,7 @@ export default function DependentSettingsScreen() {
                 value={settings.moodEnabled}
                 disabled={savingKey === 'moodEnabled'}
                 onValueChange={v => void patchDependent({ moodEnabled: v }, 'moodEnabled')}
+                accessibilityLabel={t('caretaker.settings.mood')}
                 trackColor={{ true: Theme.colors.primaryLimeDark, false: Theme.colors.border }}
               />
             </View>
@@ -236,7 +238,7 @@ export default function DependentSettingsScreen() {
               <Text style={styles.rowTitle}>{t('caretaker.settings.seniorLanguage')}</Text>
               <View style={styles.langRow}>
                 {(['pl', 'en'] as AppLanguage[]).map(lang => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={lang}
                     disabled={savingKey === 'appLanguage'}
                     onPress={() => void patchDependent({ appLanguage: lang }, 'appLanguage')}
@@ -262,6 +264,7 @@ export default function DependentSettingsScreen() {
                 value={settings.colorBlindFriendly}
                 disabled={savingKey === 'colorBlindFriendly'}
                 onValueChange={v => void patchDependent({ colorBlindFriendly: v }, 'colorBlindFriendly')}
+                accessibilityLabel={t('dependent.settings.colorBlind')}
                 trackColor={{ true: Theme.colors.primaryLimeDark, false: Theme.colors.border }}
               />
             </View>
@@ -275,6 +278,7 @@ export default function DependentSettingsScreen() {
                 value={settings.highContrast}
                 disabled={savingKey === 'highContrast'}
                 onValueChange={v => void patchDependent({ highContrast: v }, 'highContrast')}
+                accessibilityLabel={t('dependent.settings.highContrast')}
                 trackColor={{ true: Theme.colors.primaryLimeDark, false: Theme.colors.border }}
               />
             </View>
@@ -289,7 +293,7 @@ export default function DependentSettingsScreen() {
             <Text style={styles.sectionHint}>{t('caretaker.settings.unpairMessage', {
               name: dependentName || t('caretaker.dependentFallbackName'),
             })}</Text>
-            <Pressable
+            <Pressable accessibilityRole="button"
               onPress={() => setUnpairOpen(true)}
               style={({ pressed }) => [styles.dangerBtnOutline, pressed && { opacity: 0.9 }]}
             >

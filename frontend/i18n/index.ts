@@ -5,6 +5,7 @@ import pl from './locales/pl.json';
 import en from './locales/en.json';
 import { syncCalendarLocale } from './calendarLocale';
 import { resolveDeviceLanguage, type AppLanguage } from './resolveLanguage';
+import { applyWebDocumentLanguage } from '../utils/a11y';
 import {
   getStoredAppLanguagePreference,
   resolveLanguageFromPreference,
@@ -43,5 +44,12 @@ void (async () => {
 })();
 
 syncCalendarLocale(deviceLng);
+applyWebDocumentLanguage(deviceLng);
+
+i18n.on('languageChanged', (lng) => {
+  const next = lng.toLowerCase().startsWith('en') ? 'en' : 'pl';
+  syncCalendarLocale(next);
+  applyWebDocumentLanguage(next);
+});
 
 export default i18n;

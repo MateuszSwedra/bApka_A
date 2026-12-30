@@ -11,6 +11,7 @@ import {
 } from 'date-fns';
 import { pl, enUS } from 'date-fns/locale';
 import { Theme } from '../../constants/theme';
+import { useTextScale } from '../../hooks/useTextScale';
 import {
   DailyEntry,
   DayStatus,
@@ -46,7 +47,9 @@ function HeatmapLegend() {
     <View style={styles.legendRow}>
       {LEGEND_STATUSES.map((status) => (
         <View key={status} style={styles.legendItem}>
-          <View style={[styles.legendSwatch, { backgroundColor: getDayStatusColor(status) }]} />
+          <View style={[styles.legendSwatch, { backgroundColor: getDayStatusColor(status) }]}>
+            <Text style={[styles.legendMark, (status === 'empty' || status === 'pending') && { color: Theme.colors.textDark }]}>{STATUS_MARK[status] || '·'}</Text>
+          </View>
           <Text style={styles.legendText}>{t(`caretaker.insights.heatmapLegend.${status}`)}</Text>
         </View>
       ))}
@@ -62,21 +65,32 @@ type CalendarDayProps = {
   compact?: boolean;
 };
 
+const STATUS_MARK: Record<DayStatus, string> = {
+  perfect: '✓',
+  late: '!',
+  missed: '×',
+  pending: '·',
+  empty: '',
+};
+
 function CalendarDayCell({ date, entry, inRange, cellSize, compact }: CalendarDayProps) {
+  const { t } = useTranslation();
   const status = inRange ? (entry.status ?? 'empty') : 'empty';
-  const bg = inRange ? getDayStatusColor(status) : Theme.colors.surfaceGrey;
+  const bg = inRange ? getDayStatusColor(status) : 'transparent';
   const dayNum = format(date, 'd');
   const today = isToday(date);
+  const statusLabel = t(`caretaker.insights.heatmapLegend.${status === 'pending' ? 'empty' : status}`);
 
   return (
     <View
+      accessible
+      accessibilityLabel={t('calendar.dayA11y', { day: dayNum, status: inRange ? statusLabel : t('caretaker.insights.heatmapLegend.empty') })}
       style={[
         styles.dayCell,
         {
           width: cellSize,
           minHeight: compact ? cellSize : Math.max(cellSize, MIN_CELL),
           backgroundColor: bg,
-          opacity: inRange ? 1 : 0.35,
         },
         status === 'empty' && inRange && styles.dayCellEmpty,
       ]}
@@ -98,6 +112,16 @@ function CalendarDayCell({ date, entry, inRange, cellSize, compact }: CalendarDa
           {dayNum}
         </Text>
       )}
+      {inRange && STATUS_MARK[status] ? (
+        <Text
+          style={[
+            styles.statusMark,
+            (status === 'missed' || status === 'perfect' || status === 'late') && styles.dayNumberOnDark,
+          ]}
+        >
+          {STATUS_MARK[status]}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -160,6 +184,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
   const { t } = useTranslation();
   const locale = useDateLocale();
   const { width: windowWidth } = useWindowDimensions();
+  const { largeText } = useTextScale();
 
   const from = parseISO(fromIso);
   const to = parseISO(toIso);
@@ -195,7 +220,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
       <View style={styles.section}>
         <Text style={styles.title}>{t('caretaker.insights.disciplineCalendar')}</Text>
         <Text style={styles.periodLabel}>{monthTitle}</Text>
-        <View style={styles.todayWrap}>
+        <View style={[styles.todayWrap, largeText && styles.todayWrapStacked]}>
           <View
             style={[
               styles.todayCell,
@@ -210,7 +235,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
               {format(todayDate, 'EEEE', { locale })}
             </Text>
           </View>
-          <View style={styles.todayTextCol}>
+          <View style={largeText ? null : styles.todayTextCol}>
             <Text style={styles.todayStatus}>{t(`caretaker.insights.dayStatus.${status}`)}</Text>
             {todayEntry && todayEntry.status !== 'empty' ? (
               <Text style={styles.todayDetail}>
@@ -242,7 +267,7 @@ export function DisciplineHeatmap({ daily, range, fromIso, toIso }: Props) {
         <View style={styles.weekdayRow}>
           {weekdayLabels(t).map((label) => (
             <View key={label} style={[styles.weekdayCell, { width: cellSize }]}>
-              <Text style={styles.weekdayText}>{label}</Text>
+              <Text style={styles.weekdayText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{label}</Text>
             </View>
           ))}
         </View>
@@ -293,7 +318,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   weekdayText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: Theme.colors.textLight,
     textTransform: 'uppercase',
@@ -307,7 +332,8 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     borderRadius: 8,
-    padding: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 1,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
@@ -326,19 +352,25 @@ const styles = StyleSheet.create({
   dayNumberOnDark: {
     color: Theme.colors.surfaceWhite,
   },
+  statusMark: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Theme.colors.textDark,
+    marginTop: 1,
+  },
   todayPill: {
     backgroundColor: Theme.colors.accentOrange,
     borderRadius: 999,
     minWidth: 26,
-    height: 26,
+    minHeight: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   todayPillText: {
     fontSize: 13,
     fontWeight: '800',
-    color: Theme.colors.surfaceWhite,
+    color: Theme.colors.textDark,
   },
   todayWrap: {
     flexDirection: 'row',
@@ -349,9 +381,14 @@ const styles = StyleSheet.create({
     backgroundColor: Theme.colors.calendarCanvas,
     borderRadius: Theme.borderRadius.medium,
   },
+  todayWrapStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   todayCell: {
-    width: 88,
-    height: 88,
+    minWidth: 88,
+    minHeight: 88,
+    padding: 6,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -363,7 +400,7 @@ const styles = StyleSheet.create({
     color: Theme.colors.textDark,
   },
   todayCellWeekday: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: Theme.colors.textDark,
     textTransform: 'capitalize',
@@ -392,14 +429,22 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   legendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
+    minWidth: 18,
+    minHeight: 18,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: Theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legendMark: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    lineHeight: 14,
   },
   legendText: {
-    fontSize: 10,
+    fontSize: 12,
     color: Theme.colors.textLight,
   },
 });

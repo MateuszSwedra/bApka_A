@@ -92,7 +92,7 @@ export default function OnboardingNameScreen() {
             contentFit="contain"
             accessibilityIgnoresInvertColors
           />
-          <Text style={styles.title}>{t('onboarding.name.title')}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{t('onboarding.name.title')}</Text>
           <Text style={styles.subtitle}>{t('onboarding.name.subtitle')}</Text>
 
           <View style={styles.formCard}>
@@ -103,9 +103,11 @@ export default function OnboardingNameScreen() {
                 color={OnboardingPalette.primary}
                 style={styles.fieldIcon}
               />
+              <Text style={styles.fieldLabel}>{t('onboarding.name.title')}</Text>
               <TextInput
                 style={styles.input}
                 placeholder={t('onboarding.name.placeholder')}
+                accessibilityLabel={t('onboarding.name.title')}
                 value={name}
                 onChangeText={setName}
                 autoCapitalize="words"
@@ -129,6 +131,9 @@ export default function OnboardingNameScreen() {
           <Pressable
             onPress={() => void handleSave()}
             disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel={t('onboarding.name.cta')}
+            accessibilityState={{ disabled: loading }}
             style={({ pressed }) => [
               styles.ctaPressable,
               pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
@@ -221,6 +226,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: OnboardingPalette.border,
     paddingHorizontal: 14,
+  },
+  fieldLabel: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
   },
   fieldIcon: {
     marginRight: 10,

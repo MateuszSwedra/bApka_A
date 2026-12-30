@@ -25,7 +25,7 @@ export default function HybridCalendarDayScreen() {
   const dayContentRef = useRef<View>(null);
   const dateStr = typeof dateParam === 'string' ? dateParam : Array.isArray(dateParam) ? dateParam[0] : '';
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleItem | null>(null);
-  const { depletionAlerts, schedules, treatments, refetchFromServer } = useMeds();
+  const { calendarDepletionAlerts, schedules, treatments, refetchFromServer } = useMeds();
 
   useFocusEffect(
     useCallback(() => {
@@ -93,7 +93,7 @@ export default function HybridCalendarDayScreen() {
             onBack={() => router.back()}
             schedules={daySchedules}
             treatments={treatments}
-            depletionAlerts={depletionAlerts}
+            depletionAlerts={calendarDepletionAlerts}
             labelForSchedule={labelForSchedule}
             onEventPress={handleEventPress}
             onSlotPress={handleSlotPress}

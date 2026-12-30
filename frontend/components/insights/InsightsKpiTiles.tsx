@@ -27,7 +27,7 @@ export function InsightsKpiTiles({ counts, onTimeTaken, range }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <MaterialIcons name="medication" size={22} color={Theme.colors.accentOrange} />
+        <MaterialIcons name="medication" size={22} color={Theme.colors.accentOrangeText} />
         <Text style={styles.title}>{t('caretaker.insights.adherenceRate')}</Text>
         <Text style={styles.period}>{t(periodKey)}</Text>
       </View>

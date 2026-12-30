@@ -80,11 +80,18 @@ export default function HybridInsightsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={[styles.content, { paddingTop: topInset + Theme.spacing.l, paddingBottom: scrollBottomPadding }]}>
-        <Text style={[styles.title, { color: colors.textDark }]}>{t('caretaker.insights.title')}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]}>{t('caretaker.insights.title')}</Text>
         <View style={styles.rangeSwitcherWrap}>
         <View style={[styles.rangeSwitcher, { backgroundColor: colors.surfaceGrey }]}>
           {(['today', 'week', 'month'] as RangeKey[]).map(key => (
-            <Pressable key={key} onPress={() => setRange(key)} style={[styles.rangeChip, key === range && { backgroundColor: colors.surfaceWhite }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={renderRangeLabel(key)}
+              accessibilityState={{ selected: key === range }}
+              key={key}
+              onPress={() => setRange(key)}
+              style={[styles.rangeChip, key === range && { backgroundColor: colors.surfaceWhite }]}
+            >
               <Text style={[styles.rangeChipLabel, { color: colors.textLight }, key === range && { color: colors.textDark }]}>{renderRangeLabel(key)}</Text>
             </Pressable>
           ))}
@@ -93,7 +100,7 @@ export default function HybridInsightsScreen() {
         {currentRangeLabel ? <Text style={[styles.rangeHint, { color: colors.textLight }]}>{t('caretaker.insights.rangeLabel', { range: currentRangeLabel })}</Text> : null}
         {loading ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator color={colors.accentOrange} />
+            <ActivityIndicator color={colors.accentOrangeText} />
             <Text style={[styles.loadingText, { color: colors.textLight }]}>{t('caretaker.insights.loading')}</Text>
           </View>
         ) : null}
@@ -125,7 +132,7 @@ const styles = StyleSheet.create({
   title: { fontSize: Theme.typography.title, fontWeight: 'bold', marginBottom: Theme.spacing.m },
   rangeSwitcherWrap: { width: '100%' },
   rangeSwitcher: { flexDirection: 'row', borderRadius: 999, padding: 4, marginBottom: Theme.spacing.s },
-  rangeChip: { flex: 1, paddingVertical: 8, borderRadius: 999, alignItems: 'center' },
+  rangeChip: { flex: 1, minHeight: 48, paddingVertical: 8, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   rangeChipLabel: { fontSize: Theme.typography.small, fontWeight: '600' },
   rangeHint: { fontSize: Theme.typography.caption, marginBottom: Theme.spacing.m },
   loadingBox: { flexDirection: 'row', alignItems: 'center', paddingVertical: Theme.spacing.m },

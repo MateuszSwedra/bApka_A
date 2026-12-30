@@ -181,10 +181,10 @@ export default function PickScheduleTimingScreen() {
   return (
     <View style={[styles.container, { paddingTop: Math.max(insets.top, 12) }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel={t('common.back')}>
           <MaterialIcons name="arrow-back" size={28} color={Theme.colors.textDark} />
         </Pressable>
-        <Text style={styles.headerTitle}>{t(titleKey)}</Text>
+        <Text accessibilityRole="header" style={styles.headerTitle}>{t(titleKey)}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -220,15 +220,19 @@ export default function PickScheduleTimingScreen() {
               {WEEKDAY_IDS.map(dayNum => {
                 const isActive = selectedDays.includes(dayNum);
                 return (
-                  <Pressable
-                    key={dayNum}
-                    style={[styles.dayCircle, isActive && styles.dayCircleActive]}
-                    onPress={() => toggleDay(dayNum)}
-                  >
-                    <Text style={[styles.dayText, isActive && styles.dayTextActive]}>
-                      {t(`calendar.weekdayShort.${dayNum}`)}
-                    </Text>
-                  </Pressable>
+                  <View key={dayNum} style={styles.daySlot}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t(`calendar.weekday.${dayNum}`)}
+                      accessibilityState={{ selected: isActive }}
+                      style={[styles.dayCircle, isActive && styles.dayCircleActive]}
+                      onPress={() => toggleDay(dayNum)}
+                    >
+                      <Text style={[styles.dayText, isActive && styles.dayTextActive]}>
+                        {t(`calendar.weekdayShort.${dayNum}`)}
+                      </Text>
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -239,7 +243,7 @@ export default function PickScheduleTimingScreen() {
           <>
             <View style={styles.rangeHeader}>
               <Text style={styles.sectionLabel}>{t('schedule.add.periodTitle')}</Text>
-              <Pressable onPress={resetTempRange} style={styles.resetBtn} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={resetTempRange} style={styles.resetBtn} hitSlop={8}>
                 <MaterialIcons name="refresh" size={16} color={Theme.colors.primaryLimeDark} />
                 <Text style={styles.resetBtnText}>{t('schedule.add.clear')}</Text>
               </Pressable>
@@ -282,15 +286,19 @@ export default function PickScheduleTimingScreen() {
               {WEEKDAY_IDS.map(dayNum => {
                 const isActive = selectedDays.includes(dayNum);
                 return (
-                  <Pressable
-                    key={dayNum}
-                    style={[styles.dayCircle, isActive && styles.dayCircleActive]}
-                    onPress={() => toggleDay(dayNum)}
-                  >
-                    <Text style={[styles.dayText, isActive && styles.dayTextActive]}>
-                      {t(`calendar.weekdayShort.${dayNum}`)}
-                    </Text>
-                  </Pressable>
+                  <View key={dayNum} style={styles.daySlot}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t(`calendar.weekday.${dayNum}`)}
+                      accessibilityState={{ selected: isActive }}
+                      style={[styles.dayCircle, isActive && styles.dayCircleActive]}
+                      onPress={() => toggleDay(dayNum)}
+                    >
+                      <Text style={[styles.dayText, isActive && styles.dayTextActive]}>
+                        {t(`calendar.weekdayShort.${dayNum}`)}
+                      </Text>
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -343,7 +351,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: Theme.spacing.l,
     paddingBottom: Theme.spacing.l,
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   lead: {
     marginTop: Theme.spacing.s,
@@ -385,12 +393,22 @@ const styles = StyleSheet.create({
   daysRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    alignSelf: 'stretch',
     width: '100%',
   },
+  daySlot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dayCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 48,
+    height: 48,
+    minWidth: 44,
+    minHeight: 48,
+    maxWidth: '100%',
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: Theme.colors.border,
     justifyContent: 'center',
@@ -460,7 +478,7 @@ const styles = StyleSheet.create({
   rangeHint: {
     width: '100%',
     fontSize: Theme.typography.caption,
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
     fontWeight: '600',
     marginBottom: Theme.spacing.s,
   },

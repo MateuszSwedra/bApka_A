@@ -76,11 +76,11 @@ export default function DependentTreatmentsScreen() {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: topInset + Theme.spacing.l }]}>
-        <Text style={styles.sectionTitle}>{t('treatment.list.title')}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{t('treatment.list.title')}</Text>
         <Text style={styles.sectionSubtitle}>{t('treatment.list.subtitle')}</Text>
 
         <View style={styles.addRowWrap}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={handleOpenAddTreatment}
             style={styles.addRow}
             accessibilityLabel={t('schedule.add.a11yAddActivity')}
@@ -152,7 +152,7 @@ function TreatmentCard({
   return (
     <Card variant="white" style={styles.itemCard}>
       <View style={styles.itemHeader}>
-        <Pressable onPress={onEdit} style={styles.itemMain}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t('common.edit')}: ${item.name}`} onPress={onEdit} style={styles.itemMain}>
           <Text style={styles.itemName}>{item.name}</Text>
             {item.type === 'MEDICATION' && stock <= 10 ? (
               <Text style={[styles.itemMeta, { color: accent }]}>
@@ -189,8 +189,14 @@ function TreatmentCard({
                 </Text>
               </>
             ) : null}
-            <Pressable onPress={onRemove} style={styles.actionBtn} hitSlop={8}>
-              <MaterialIcons name="delete-outline" size={24} color={Theme.colors.accentOrange} />
+            <Pressable
+              onPress={onRemove}
+              style={styles.actionBtn}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.delete')}
+            >
+              <MaterialIcons name="delete-outline" size={24} color={Theme.colors.accentOrangeText} />
             </Pressable>
           </View>
         </View>
@@ -315,6 +321,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionBtn: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 4,
     marginLeft: 4,
   },
@@ -327,7 +337,7 @@ const styles = StyleSheet.create({
     marginRight: Theme.spacing.xs,
   },
   stockMarginBadgeLow: {
-    color: Theme.colors.accentOrange,
+    color: Theme.colors.accentOrangeText,
   },
   emptyText: {
     textAlign: 'center',

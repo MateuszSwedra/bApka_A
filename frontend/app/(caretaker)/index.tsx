@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  ActivityIndicator,
   Platform,
   ScrollView,
 } from 'react-native';
@@ -20,6 +19,7 @@ import { usersAPI } from '../../services/api';
 import { isUserUuid } from '../../utils/resolveMedsTargetUserId';
 import { useTranslation } from 'react-i18next';
 import { HugeButton } from '../../components/HugeButton';
+import { LoadingStatus } from '../../components/a11y/LoadingStatus';
 import { MoodBadge } from '../../components/mood/MoodBadge';
 interface Dependent {
   id: string;
@@ -32,9 +32,9 @@ interface Dependent {
 
 const AVATAR_PALETTE = [
   { solid: Theme.colors.primaryLimeDark, soft: 'rgba(69, 104, 130, 0.14)' },
-  { solid: Theme.colors.accentOrange, soft: 'rgba(233, 164, 61, 0.2)' },
-  { solid: '#5B8FA8', soft: 'rgba(91, 143, 168, 0.16)' },
-  { solid: '#6B8E6B', soft: 'rgba(107, 142, 107, 0.16)' },
+  { solid: Theme.colors.accentOrangeText, soft: 'rgba(233, 164, 61, 0.2)' },
+  { solid: '#3B6B82', soft: 'rgba(91, 143, 168, 0.16)' },
+  { solid: '#4C6E4C', soft: 'rgba(107, 142, 107, 0.16)' },
 ] as const;
 
 function getInitials(nameOrEmail: string) {
@@ -66,6 +66,7 @@ function SeniorProfileCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={displayName}
       style={({ pressed }) => [styles.profileCard, pressed && styles.profileCardPressed]}
     >
       <View style={[styles.profileAccent, { backgroundColor: accent.solid }]} />
@@ -77,11 +78,11 @@ function SeniorProfileCard({
         </View>
 
         <View style={styles.profileBody}>
-          <Text style={styles.profileName} numberOfLines={1}>
+          <Text style={styles.profileName}>
             {displayName}
           </Text>
           {showEmail ? (
-            <Text style={styles.profileEmail} numberOfLines={1}>
+            <Text style={styles.profileEmail}>
               {dependent.email}
             </Text>
           ) : null}
@@ -198,6 +199,7 @@ export default function CaretakerDashboard() {
         <Pressable
           onPress={() => router.push('/(caretaker)/settings' as never)}
           style={({ pressed }) => [styles.topBarBtn, pressed && styles.topBarBtnPressed]}
+          accessibilityRole="button"
           accessibilityLabel={t('tabs.settings')}
         >
           <MaterialIcons name="settings" size={22} color={Theme.colors.primaryLimeDark} />
@@ -205,6 +207,8 @@ export default function CaretakerDashboard() {
         <Pressable
           onPress={handleLogout}
           style={({ pressed }) => [styles.topBarBtn, pressed && styles.topBarBtnPressed]}
+          accessibilityRole="button"
+          accessibilityLabel={t('caretaker.dashboard.logoutA11y')}
         >
           <MaterialIcons name="logout" size={22} color={Theme.colors.textLight} />
         </Pressable>
@@ -225,14 +229,14 @@ export default function CaretakerDashboard() {
             <MaterialIcons name="verified-user" size={14} color={Theme.colors.primaryLimeDark} />
             <Text style={styles.badgeText}>{t('caretaker.dashboard.badge')}</Text>
           </View>
-          <Text style={styles.heroTitle}>{t('caretaker.dashboard.title')}</Text>
+          <Text accessibilityRole="header" style={styles.heroTitle}>{t('caretaker.dashboard.title')}</Text>
           <Text style={styles.heroSubtitle}>{t('caretaker.dashboard.subtitle')}</Text>
           {countLabel ? <Text style={styles.countLine}>{countLabel}</Text> : null}
         </View>
 
         {isLoading ? (
-          <ActivityIndicator
-            size="large"
+          <LoadingStatus
+            label={t('common.loading')}
             color={Theme.colors.primaryLimeDark}
             style={styles.loader}
           />
@@ -337,8 +341,8 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   topBarBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
@@ -472,8 +476,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   goCircle: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',

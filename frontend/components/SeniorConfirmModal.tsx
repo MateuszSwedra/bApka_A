@@ -1,6 +1,9 @@
 import React from 'react';
-import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
+import { Modal, View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Theme } from '../constants/theme';
+import { useOptionalDependentDisplay } from '../context/DependentDisplayContext';
+import { useTextScale } from '../hooks/useTextScale';
 
 interface Props {
   visible: boolean;
@@ -20,72 +23,109 @@ export function SeniorConfirmModal({
   message,
   onConfirm,
   onCancel,
-  confirmLabel = 'TAK',
-  cancelLabel = 'NIE',
-  confirmColor = Theme.colors.primaryLimeDark,
+  confirmLabel,
+  cancelLabel,
+  confirmColor,
   showCancel = true,
 }: Props) {
+  const { t } = useTranslation();
+  const { largeText } = useTextScale();
+  const { colors, highContrast } = useOptionalDependentDisplay();
+  const resolvedConfirm = confirmLabel ?? t('common.yes');
+  const resolvedCancel = cancelLabel ?? t('common.no');
+  const resolvedConfirmColor = confirmColor ?? colors.primaryLimeDark;
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
-          <View style={styles.row}>
+      <View style={styles.backdrop} accessibilityViewIsModal>
+      <ScrollView contentContainerStyle={styles.overlay} bounces={false}>
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surfaceWhite,
+              borderColor: highContrast ? '#000000' : colors.textDark,
+              borderWidth: highContrast ? 4 : 2,
+            },
+          ]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.textDark }]}
+          >
+            {title}
+          </Text>
+          <Text style={[styles.message, { color: colors.textDark }]}>{message}</Text>
+          <View style={[styles.row, largeText && styles.rowStacked]}>
             {showCancel ? (
               <Pressable
                 onPress={onCancel}
-                style={({ pressed }) => [styles.btn, styles.btnCancel, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={resolvedCancel}
+                style={({ pressed }) => [
+                  styles.btn,
+                  !largeText && styles.btnShared,
+                  styles.btnCancel,
+                  {
+                    backgroundColor: colors.surfaceGrey,
+                    borderColor: colors.textDark,
+                  },
+                  pressed && styles.pressed,
+                ]}
               >
-                <Text style={styles.btnCancelText}>{cancelLabel}</Text>
+                <Text style={[styles.btnCancelText, { color: colors.textDark }]}>
+                  {resolvedCancel}
+                </Text>
               </Pressable>
             ) : null}
             <Pressable
               onPress={onConfirm}
+              accessibilityRole="button"
+              accessibilityLabel={resolvedConfirm}
               style={({ pressed }) => [
                 styles.btn,
-                !showCancel && styles.btnSingle,
-                { backgroundColor: confirmColor },
+                !largeText && styles.btnShared,
+                !largeText && !showCancel && styles.btnSingle,
+                { backgroundColor: resolvedConfirmColor },
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.btnConfirmText}>{confirmLabel}</Text>
+              <Text style={styles.btnConfirmText}>{resolvedConfirm}</Text>
             </Pressable>
           </View>
         </View>
+      </ScrollView>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
+  backdrop: {
     flex: 1,
     backgroundColor: 'rgba(27, 60, 83, 0.55)',
+  },
+  overlay: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: Theme.spacing.l,
   },
   card: {
-    backgroundColor: Theme.colors.surfaceWhite,
     borderRadius: Theme.borderRadius.xlarge,
     padding: Theme.spacing.xl,
     width: '100%',
     maxWidth: 420,
-    borderWidth: 2,
-    borderColor: Theme.colors.textDark,
   },
   title: {
     fontSize: 28,
     fontWeight: '900',
-    color: Theme.colors.textDark,
     textAlign: 'center',
     marginBottom: Theme.spacing.m,
   },
   message: {
     fontSize: 22,
     fontWeight: '600',
-    color: Theme.colors.textDark,
     textAlign: 'center',
     lineHeight: 30,
     marginBottom: Theme.spacing.xl,
@@ -94,8 +134,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Theme.spacing.m,
   },
-  btn: {
+  rowStacked: {
+    flexDirection: 'column',
+  },
+  btnShared: {
     flex: 1,
+  },
+  btn: {
+    paddingHorizontal: Theme.spacing.s,
+    paddingVertical: Theme.spacing.xs,
     minHeight: 64,
     borderRadius: Theme.borderRadius.large,
     justifyContent: 'center',
@@ -105,14 +152,11 @@ const styles = StyleSheet.create({
     flexBasis: '100%',
   },
   btnCancel: {
-    backgroundColor: Theme.colors.surfaceGrey,
     borderWidth: 2,
-    borderColor: Theme.colors.textDark,
   },
   btnCancelText: {
     fontSize: 24,
     fontWeight: '800',
-    color: Theme.colors.textDark,
   },
   btnConfirmText: {
     fontSize: 24,

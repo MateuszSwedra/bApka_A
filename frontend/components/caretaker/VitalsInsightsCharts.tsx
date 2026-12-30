@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { LoadingStatus } from '../a11y/LoadingStatus';
 import { parseISO } from 'date-fns';
 import { enUS, pl } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -93,7 +94,7 @@ export function VitalsInsightsCharts({
   if (loading) {
     return (
       <View style={styles.loadingBox}>
-        <ActivityIndicator color={Theme.colors.primaryLimeDark} />
+        <LoadingStatus label={t('common.loading')} color={Theme.colors.primaryLimeDark} size="small" />
       </View>
     );
   }
@@ -116,7 +117,7 @@ export function VitalsInsightsCharts({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('caretaker.insights.vitals.glucose')}</Text>
           <NumericLineChart
-            series={[{ points: glucoseSeries, strokeColor: Theme.colors.accentOrange }]}
+            series={[{ points: glucoseSeries, strokeColor: Theme.colors.accentOrangeGraphic }]}
             unit="mg/dL"
             yMin={60}
             yMax={250}
@@ -142,7 +143,7 @@ export function VitalsInsightsCharts({
                 ? [
                     {
                       points: bpSeries.dia,
-                      strokeColor: Theme.colors.accentOrange,
+                      strokeColor: Theme.colors.accentOrangeGraphic,
                       name: t('dependent.metrics.diastolic'),
                     },
                   ]

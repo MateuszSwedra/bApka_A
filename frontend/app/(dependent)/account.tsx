@@ -91,14 +91,14 @@ export default function DependentAccountScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 12) }]}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => router.back()}
           style={[styles.backBtn, { backgroundColor: colors.surfaceWhite, borderColor: colors.border }]}
           accessibilityLabel={t('common.back')}
         >
           <MaterialIcons name="arrow-back" size={24} color={colors.primaryLimeDark} />
         </Pressable>
-        <Text style={[styles.title, { color: colors.textDark }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textDark }]}>
           {t('dependent.account.sheetTitle')}
         </Text>
         <View style={styles.backBtn} />
@@ -141,7 +141,8 @@ export default function DependentAccountScreen() {
           <Text style={styles.warnText}>{t('dependent.account.deleteWarning')}</Text>
         </View>
 
-        <Pressable
+        <Pressable accessibilityRole="link"
+          accessibilityLabel={t('dependent.account.policyLink')}
           onPress={() => router.push('/legal-account-deletion' as never)}
           style={({ pressed }) => [
             styles.linkRow,
@@ -156,7 +157,8 @@ export default function DependentAccountScreen() {
           <MaterialIcons name="chevron-right" size={22} color={colors.textLight} />
         </Pressable>
 
-        <Pressable
+        <Pressable accessibilityRole="button"
+          accessibilityLabel={t('dependent.account.deleteCta')}
           onPress={() => setConfirmOpen(true)}
           style={({ pressed }) => [styles.dangerBtn, pressed && { opacity: 0.9 }]}
         >
@@ -191,8 +193,8 @@ const styles = StyleSheet.create({
     paddingBottom: Theme.spacing.m,
   },
   backBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',

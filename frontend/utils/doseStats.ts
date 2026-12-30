@@ -47,7 +47,7 @@ export const ADHERENCE_THRESHOLDS = { good: 90, ok: 70 } as const;
 
 export const DAY_STATUS_COLORS: Record<DayStatus, string> = {
   perfect: '#1F7A4D',
-  late: '#E9A43D',
+  late: '#8A4B08',
   missed: '#C23D3D',
   pending: '#D1D5DB',
   empty: '#F9F3EF',

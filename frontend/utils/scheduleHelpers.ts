@@ -1,4 +1,4 @@
-import type { ScheduleItem } from '../context/MedsContext';
+import type { DepletionAlert, ScheduleItem } from '../context/MedsContext';
 import { compareYmd, normalizeYmd, parseYmdLocal } from './ymdDate';
 
 function scheduleYmd(raw?: string | null): string | undefined {
@@ -51,4 +51,33 @@ export function parseDosagePills(dosage?: string): number {
   const n = parseInt(dosage.replace(/[^0-9]/g, ''), 10);
   if (!n || n <= 0) return 1;
   return n;
+}
+
+/**
+ * Zwraca tylko alerty kończącego się leku dla leków, które mają dodaną
+ * przynajmniej jedną aktywność w kalendarzu (harmonogramie).
+ */
+export function filterScheduledDepletionAlerts(
+  alerts: DepletionAlert[],
+  schedules: ScheduleItem[],
+): DepletionAlert[] {
+  if (alerts.length === 0 || schedules.length === 0) return [];
+
+  const scheduledTreatmentIds = new Set<string>();
+  const scheduledCustomNames = new Set<string>();
+
+  for (const s of schedules) {
+    const tid = s.treatmentId || s.inventoryId;
+    if (tid) scheduledTreatmentIds.add(tid);
+    if (s.customName?.trim()) {
+      scheduledCustomNames.add(s.customName.trim().toLowerCase());
+    }
+  }
+
+  return alerts.filter(alert => {
+    if (alert.treatmentId && scheduledTreatmentIds.has(alert.treatmentId)) {
+      return true;
+    }
+    return scheduledCustomNames.has(alert.inventoryItemName.trim().toLowerCase());
+  });
 }

@@ -24,7 +24,6 @@ function useHoldRepeater(onStep: () => void) {
 
   const onPressIn = useCallback(() => {
     clear();
-    onStepRef.current();
     holdDelayRef.current = setTimeout(() => {
       const tick = () => {
         onStepRef.current();
@@ -77,12 +76,13 @@ export function SeniorNumericStepper({
 
   return (
     <View style={[styles.block, compact && styles.blockCompact]}>
-      <Text style={[styles.label, compact && styles.labelCompact]} numberOfLines={1}>
+      <Text style={[styles.label, compact && styles.labelCompact]}>
         {label}
       </Text>
       <View style={styles.card}>
         <Pressable
           disabled={atMax}
+          onPress={() => bump(1)}
           onPressIn={up.onPressIn}
           onPressOut={up.onPressOut}
           style={({ pressed }) => [
@@ -103,6 +103,7 @@ export function SeniorNumericStepper({
 
         <Pressable
           disabled={atMin}
+          onPress={() => bump(-1)}
           onPressIn={down.onPressIn}
           onPressOut={down.onPressOut}
           style={({ pressed }) => [
